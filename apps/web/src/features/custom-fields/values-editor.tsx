@@ -5,7 +5,7 @@ import { useApi } from '@/components/api-context.js';
 import { Input } from '@/components/ui/input.js';
 import { Label } from '@/components/ui/label.js';
 import { Textarea } from '@/components/ui/textarea.js';
-import { customFieldsQuery } from '@/lib/queries.js';
+import { customFieldsQuery } from '@/lib/custom-fields-query.js';
 import { m } from '@/paraglide/messages.js';
 
 /**

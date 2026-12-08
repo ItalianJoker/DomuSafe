@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input.js';
 import { Label } from '@/components/ui/label.js';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.js';
 import { problemText } from '@/lib/copy.js';
-import { familyQuery, meKey, membersQuery, ownershipTransfersQuery } from '@/lib/queries.js';
+import { ownershipTransfersQuery } from '@/lib/ownership-transfers-query.js';
+import { familyQuery, meKey, membersQuery } from '@/lib/queries.js';
 import { m } from '@/paraglide/messages.js';
 
 /**

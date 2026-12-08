@@ -61,33 +61,6 @@ export function billingQuery(api: DomusafeApi, familyId: string) {
 }
 
 /**
- * Query of the signed-in account's active Better Auth sessions.
- *
- * @param api - Shell API.
- * @returns Options for TanStack Query.
- */
-export function sessionsQuery(api: DomusafeApi) {
-  return queryOptions({
-    queryKey: ['sessions'] as const,
-    queryFn: () => api.listSessions(),
-  });
-}
-
-/**
- * Query of family ownership transfers.
- *
- * @param api - Shell API.
- * @param familyId - Family id.
- * @returns Options for TanStack Query.
- */
-export function ownershipTransfersQuery(api: DomusafeApi, familyId: string) {
-  return queryOptions({
-    queryKey: ['ownership-transfers', familyId] as const,
-    queryFn: () => api.listOwnershipTransfers(familyId),
-  });
-}
-
-/**
  * Query of the people in a family.
  *
  * @param api - Shell API.
@@ -612,24 +585,6 @@ export function brandingQuery(api: DomusafeApi, familyId: string) {
   return queryOptions({
     queryKey: ['branding', familyId] as const,
     queryFn: () => api.getBranding(familyId),
-  });
-}
-
-/**
- * Query of Premium custom field definitions for the family.
- *
- * Preconditions: the plan includes custom fields; otherwise keep the query disabled.
- * Postconditions: active and archived definitions when the API returns them.
- * Data contract: class C labels and options in clear text.
- *
- * @param api - Shell API.
- * @param familyId - Family id.
- * @returns Options for TanStack Query.
- */
-export function customFieldsQuery(api: DomusafeApi, familyId: string) {
-  return queryOptions({
-    queryKey: ['custom-fields', familyId] as const,
-    queryFn: () => api.listCustomFields(familyId),
   });
 }
 

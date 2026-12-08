@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button.js';
 import { Input } from '@/components/ui/input.js';
 import { Label } from '@/components/ui/label.js';
 import { authFailureText, problemText } from '@/lib/copy.js';
-import { meKey, sessionsQuery } from '@/lib/queries.js';
+import { meKey } from '@/lib/queries.js';
+import { sessionsQuery } from '@/lib/sessions-query.js';
 import { m } from '@/paraglide/messages.js';
 
 /**

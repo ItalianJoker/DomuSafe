@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input.js';
 import { Label } from '@/components/ui/label.js';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.js';
 import { problemText } from '@/lib/copy.js';
-import { customFieldsQuery } from '@/lib/queries.js';
+import { customFieldsQuery } from '@/lib/custom-fields-query.js';
 import { m } from '@/paraglide/messages.js';
 
 const MODULE_LABEL: Record<CustomFieldModule, () => string> = {
