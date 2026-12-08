@@ -26,6 +26,7 @@ import { PLAN_DEFINITIONS, checkLimit, effectivePlan, type EffectivePlan } from 
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import { definedOnly } from '../../lib/objects.js';
 import type { AuthenticatedAccount, TenantContext } from '../../types.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import * as repo from './repository.js';
 import { isReduction, normalizeMembershipChange } from './policy.js';
 
@@ -82,6 +83,7 @@ function houseView(row: repo.HouseRow): House {
     country: row.country,
     sortOrder: row.sortOrder,
     planLocked: row.planLockedAt !== null,
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -456,6 +458,14 @@ export function createTenancyService(db: Database, now: () => Date = () => new D
               ...(limit.limit === null ? {} : { limit: limit.limit }),
             });
           }
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'houses');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'houses',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const house = await repo.insertHouse(tx, {
             familyId: tenant.familyId,
             name: input.name,
@@ -465,6 +475,7 @@ export function createTenancyService(db: Database, now: () => Date = () => new D
             province: input.province ?? null,
             country: input.country,
             sortOrder: input.sortOrder ?? usage,
+            customFields,
             createdBy: tenant.accountId,
             updatedBy: tenant.accountId,
           });
@@ -537,10 +548,22 @@ export function createTenancyService(db: Database, now: () => Date = () => new D
           if (current.planLockedAt !== null) {
             throw new ProblemError('plan_locked');
           }
+          const { customFields: rawCustomFields, ...rest } = patch;
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'houses');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'houses',
+            values: rawCustomFields,
+            definitions,
+          });
           const updated = await repo.updateHouse(
             tx,
             { familyId: tenant.familyId, houseId, expectedVersion },
-            { ...definedOnly(patch), updatedBy: tenant.accountId },
+            {
+              ...definedOnly(rest),
+              ...(customFields === undefined ? {} : { customFields }),
+              updatedBy: tenant.accountId,
+            },
           );
           if (updated === null) {
             throw new ProblemError('version_conflict', { currentVersion: current.version });

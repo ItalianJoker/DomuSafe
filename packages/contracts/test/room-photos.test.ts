@@ -42,6 +42,7 @@ describe('room photo sets', () => {
       photoDayStorageRef: null,
       photoEveningStorageRef: 'family/room/evening',
       photoLightsOffStorageRef: null,
+      customFields: {},
       version: 1,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',

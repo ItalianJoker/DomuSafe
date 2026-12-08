@@ -23,6 +23,12 @@ const HostMarkPanel = lazy(() =>
   import('@/features/branding/host-mark-panel.js').then((mod) => ({ default: mod.HostMarkPanel })),
 );
 
+const CustomFieldsDefinitionsPanel = lazy(() =>
+  import('@/features/custom-fields/definitions-panel.js').then((mod) => ({
+    default: mod.CustomFieldsDefinitionsPanel,
+  })),
+);
+
 const BackupPanel = lazy(() =>
   import('@/features/account/backup-panel.js').then((mod) => ({ default: mod.BackupPanel })),
 );
@@ -167,6 +173,11 @@ export function AccountPage(props: { readonly me: Me; readonly familyId: string 
       {membership?.role === 'admin' ? (
         <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
           <HostMarkPanel me={props.me} familyId={props.familyId} tier={membership.plan} />
+        </Suspense>
+      ) : null}
+      {membership !== undefined && (membership.role === 'admin' || membership.role === 'parent') ? (
+        <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
+          <CustomFieldsDefinitionsPanel me={props.me} familyId={props.familyId} tier={membership.plan} />
         </Suspense>
       ) : null}
       <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>

@@ -37,6 +37,7 @@ import { fromBase64Url, toBase64Url } from '@domusafe/crypto';
 import { recordAudit, recordRevision, withContext, type Database, type Transaction } from '@domusafe/db';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import type { ChangeEmitter } from '../sync/emit.js';
 import * as repo from './repository.js';
 
@@ -182,6 +183,7 @@ function guideView(row: repo.GuideEntryRow): GuideEntry {
     body: row.body,
     sortOrder: row.sortOrder,
     sealed: sealedOf(row),
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -197,6 +199,7 @@ function shutoffView(row: repo.ShutoffRow): Shutoff {
     location: row.location,
     instructions: row.instructions,
     visibleToGuests: row.visibleToGuests,
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -235,6 +238,7 @@ function contactView(row: repo.ContactRow): Contact {
     notes: row.notes,
     rating: row.rating,
     visibleToGuests: row.visibleToGuests,
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -260,6 +264,7 @@ function utilityView(row: repo.UtilityRow): Utility {
     notes: row.notes,
     templateId: row.templateId,
     sealed: sealedOf(row),
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -336,6 +341,7 @@ function maintenanceView(row: repo.MaintenanceRow): MaintenanceTask {
     lastDoneOn: row.lastDoneOn,
     estimatedCost: money(row.estimatedCostMinor, row.currency),
     active: row.active,
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -562,6 +568,14 @@ export function createHouseService(
             },
             input.sealed ?? null,
           );
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'house_guide_entries');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'house_guide_entries',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertGuide(tx, {
             id: input.id,
             familyId: tenant.familyId,
@@ -571,6 +585,7 @@ export function createHouseService(
             title: input.title,
             body: input.body,
             sortOrder: input.sortOrder,
+            customFields,
             createdBy: tenant.accountId,
             envelope,
           });
@@ -668,6 +683,13 @@ export function createHouseService(
               patch.sealed,
             );
           }
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'house_guide_entries');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'house_guide_entries',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateGuide(
             tx,
             { familyId: tenant.familyId, houseId, entryId, expectedVersion },
@@ -678,6 +700,7 @@ export function createHouseService(
               ...(patch.body === undefined ? {} : { body: patch.body }),
               ...(patch.sortOrder === undefined ? {} : { sortOrder: patch.sortOrder }),
               ...(envelope === undefined ? {} : { envelope }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );
@@ -934,6 +957,14 @@ export function createHouseService(
       return guarded(() =>
         inFamily(tenant, async (tx) => {
           await requireHouse(tx, tenant.familyId, houseId);
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'house_shutoffs');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'house_shutoffs',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertShutoff(tx, {
             familyId: tenant.familyId,
             houseId,
@@ -941,6 +972,7 @@ export function createHouseService(
             location: input.location,
             instructions: input.instructions,
             visibleToGuests: input.visibleToGuests,
+            customFields,
             createdBy: tenant.accountId,
           });
           await trace(tx, tenant, {
@@ -1003,6 +1035,13 @@ export function createHouseService(
           if (current === null) {
             throw new ProblemError('not_found');
           }
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'house_shutoffs');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'house_shutoffs',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateShutoff(
             tx,
             { familyId: tenant.familyId, houseId, shutoffId, expectedVersion },
@@ -1011,6 +1050,7 @@ export function createHouseService(
               ...(patch.location === undefined ? {} : { location: patch.location }),
               ...(patch.instructions === undefined ? {} : { instructions: patch.instructions }),
               ...(patch.visibleToGuests === undefined ? {} : { visibleToGuests: patch.visibleToGuests }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );
@@ -1291,6 +1331,14 @@ export function createHouseService(
           if (houseId !== null) {
             await requireHouse(tx, tenant.familyId, houseId);
           }
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'contacts');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'contacts',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertContact(tx, {
             familyId: tenant.familyId,
             visibility: input.visibility,
@@ -1307,6 +1355,7 @@ export function createHouseService(
             notes: input.notes ?? null,
             rating: input.rating ?? null,
             visibleToGuests: input.visibleToGuests,
+            customFields,
             createdBy: tenant.accountId,
           });
           await trace(tx, tenant, {
@@ -1366,6 +1415,13 @@ export function createHouseService(
             await requireHouse(tx, tenant.familyId, patch.houseId);
           }
           const visibility = patch.visibility ?? current.visibility;
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'contacts');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'contacts',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateContact(
             tx,
             { familyId: tenant.familyId, contactId, expectedVersion },
@@ -1388,6 +1444,7 @@ export function createHouseService(
               ...(patch.notes === undefined ? {} : { notes: patch.notes }),
               ...(patch.rating === undefined ? {} : { rating: patch.rating }),
               ...(patch.visibleToGuests === undefined ? {} : { visibleToGuests: patch.visibleToGuests }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );
@@ -1486,6 +1543,14 @@ export function createHouseService(
             { kind: 'family', houseId: null },
             input.sealed ?? null,
           );
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'utilities');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'utilities',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertUtility(tx, {
             id: input.id,
             familyId: tenant.familyId,
@@ -1504,6 +1569,7 @@ export function createHouseService(
             autopay: input.autopay,
             notes: input.notes ?? null,
             templateId: input.templateId ?? null,
+            customFields,
             createdBy: tenant.accountId,
             envelope,
           });
@@ -1568,6 +1634,13 @@ export function createHouseService(
             patch.sealed === undefined
               ? undefined
               : await bindEnvelope(tx, tenant.familyId, { kind: 'family', houseId: null }, patch.sealed);
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'utilities');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'utilities',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateUtility(
             tx,
             { familyId: tenant.familyId, houseId, utilityId, expectedVersion },
@@ -1586,6 +1659,7 @@ export function createHouseService(
               ...(patch.notes === undefined ? {} : { notes: patch.notes }),
               ...(patch.templateId === undefined ? {} : { templateId: patch.templateId }),
               ...(envelope === undefined ? {} : { envelope }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );
@@ -1699,6 +1773,14 @@ export function createHouseService(
           if (contactId !== null && (await repo.findContact(tx, tenant.familyId, contactId)) === null) {
             throw new ProblemError('not_found');
           }
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'maintenance_tasks');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'maintenance_tasks',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertMaintenance(tx, {
             familyId: tenant.familyId,
             houseId,
@@ -1713,6 +1795,7 @@ export function createHouseService(
             estimatedCostMinor: input.estimatedCost?.amountMinor ?? null,
             currency: input.estimatedCost?.currency ?? null,
             active: input.active,
+            customFields,
             createdBy: tenant.accountId,
           });
           await trace(tx, tenant, {
@@ -1780,6 +1863,13 @@ export function createHouseService(
               throw new ProblemError('not_found');
             }
           }
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'maintenance_tasks');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'maintenance_tasks',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateMaintenance(
             tx,
             { familyId: tenant.familyId, houseId, taskId, expectedVersion },
@@ -1794,6 +1884,7 @@ export function createHouseService(
               ...(patch.lastDoneOn === undefined ? {} : { lastDoneOn: patch.lastDoneOn }),
               ...costColumns(patch.estimatedCost),
               ...(patch.active === undefined ? {} : { active: patch.active }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );

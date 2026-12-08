@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { currencySchema, instantSchema, localDateSchema, pageSchema, uuidSchema } from './common.js';
+import { customFieldsValuesSchema } from './custom-fields.js';
 
 /** Kind of resident, matching `resident_kind`. */
 export const RESIDENT_KINDS = ['adult', 'child', 'elderly'] as const;
@@ -122,6 +123,7 @@ export const residentSchema = z
     color: colorSchema,
     houseIds: z.array(uuidSchema),
     planLocked: z.boolean(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -141,6 +143,7 @@ export const createResidentRequestSchema = z
     photo: photoSchema.optional(),
     color: colorSchema.optional(),
     houseIds: z.array(uuidSchema).max(50).default([]),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateResidentRequest' });
@@ -156,6 +159,7 @@ export const updateResidentRequestSchema = z
     usualBedroom: z.string().trim().min(1).max(80).nullable().optional(),
     photo: photoSchema.optional(),
     color: colorSchema.optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, 'At least one field is required')

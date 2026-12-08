@@ -78,6 +78,7 @@ function houseBody() {
     country: 'IT',
     sortOrder: 0,
     planLocked: false,
+    customFields: {},
     version: 1,
     createdAt: '2026-11-03T00:00:00.000Z',
     updatedAt: '2026-11-03T00:00:00.000Z',

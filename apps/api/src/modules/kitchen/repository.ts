@@ -77,6 +77,7 @@ export async function insertRecipe(
     readonly tags: readonly string[];
     readonly sourceUrl: string | null;
     readonly sourceName: string | null;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<RecipeRow> {
@@ -94,6 +95,7 @@ export async function insertRecipe(
       tags: [...input.tags],
       sourceUrl: input.sourceUrl,
       sourceName: input.sourceName,
+      customFields: input.customFields,
       createdBy: input.createdBy,
       updatedBy: input.createdBy,
     })
@@ -177,6 +179,7 @@ export async function updateRecipe(
     readonly tags?: readonly string[] | undefined;
     readonly sourceUrl?: string | null | undefined;
     readonly sourceName?: string | null | undefined;
+    readonly customFields?: Record<string, unknown> | undefined;
     readonly deletedAt?: Date | null | undefined;
     readonly updatedBy: string;
   },
@@ -194,6 +197,7 @@ export async function updateRecipe(
       ...(patch.tags === undefined ? {} : { tags: [...patch.tags] }),
       ...(patch.sourceUrl === undefined ? {} : { sourceUrl: patch.sourceUrl }),
       ...(patch.sourceName === undefined ? {} : { sourceName: patch.sourceName }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       version: sql`${recipes.version} + 1`,
@@ -973,6 +977,7 @@ export async function insertPantryItem(
     readonly storageUnitId: string | null;
     readonly expiryDate: string | null;
     readonly minQuantity: string | null;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<PantryItemRow> {
@@ -988,6 +993,7 @@ export async function insertPantryItem(
       storageUnitId: input.storageUnitId,
       expiryDate: input.expiryDate,
       minQuantity: input.minQuantity,
+      customFields: input.customFields,
       createdBy: input.createdBy,
       updatedBy: input.createdBy,
     })
@@ -1099,6 +1105,7 @@ export async function updatePantryItem(
     readonly storageUnitId?: string | null | undefined;
     readonly expiryDate?: string | null | undefined;
     readonly minQuantity?: string | null | undefined;
+    readonly customFields?: Record<string, unknown> | undefined;
     readonly deletedAt?: Date | null | undefined;
     readonly updatedBy: string;
   },
@@ -1113,6 +1120,7 @@ export async function updatePantryItem(
       ...(patch.storageUnitId === undefined ? {} : { storageUnitId: patch.storageUnitId }),
       ...(patch.expiryDate === undefined ? {} : { expiryDate: patch.expiryDate }),
       ...(patch.minQuantity === undefined ? {} : { minQuantity: patch.minQuantity }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       version: sql`${pantryItems.version} + 1`,

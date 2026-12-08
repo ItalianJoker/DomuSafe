@@ -7,6 +7,7 @@ export * from './calendar.js';
 export * from './ics.js';
 export * from './care.js';
 export * from './common.js';
+export * from './custom-fields.js';
 export * from './deadlines.js';
 export * from './finance.js';
 export * from './home-automation.js';

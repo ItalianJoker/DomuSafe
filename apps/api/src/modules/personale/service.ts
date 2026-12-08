@@ -33,6 +33,7 @@ import { recordAudit, recordRevision, withContext, type Database, type Transacti
 import { checkLimit } from '@domusafe/plans';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import * as repo from './repository.js';
 
 /** One page of a list. */
@@ -141,6 +142,7 @@ function residentView(row: repo.ResidentRow, houseIds: readonly string[]): Resid
     color: row.color.trim(),
     houseIds: [...houseIds],
     planLocked: row.planLockedAt !== null,
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -433,6 +435,14 @@ export function createPersonaleService(db: Database) {
             });
           }
           await assertHouses(tx, tenant.familyId, houseIds);
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'residents');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'residents',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertResident(tx, {
             familyId: tenant.familyId,
             displayName: input.displayName,
@@ -442,6 +452,7 @@ export function createPersonaleService(db: Database) {
             photo: input.photo ?? null,
             sortOrder: usage,
             houseIds,
+            customFields,
             createdBy: tenant.accountId,
             ...(input.color === undefined ? {} : { color: input.color }),
           });
@@ -489,6 +500,13 @@ export function createPersonaleService(db: Database) {
         inFamily(tenant, async (tx) => {
           const current = await requireResident(tx, tenant, residentId);
           assertUnlocked(current);
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'residents');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'residents',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateResident(
             tx,
             { familyId: tenant.familyId, residentId, expectedVersion },
@@ -499,6 +517,7 @@ export function createPersonaleService(db: Database) {
               ...(patch.usualBedroom === undefined ? {} : { usualBedroom: patch.usualBedroom }),
               ...(patch.photo === undefined ? {} : { photo: patch.photo }),
               ...(patch.color === undefined ? {} : { color: patch.color }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );

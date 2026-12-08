@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { instantSchema, localDateSchema, pageSchema, uuidSchema } from './common.js';
+import { customFieldsValuesSchema } from './custom-fields.js';
 
 /** Lifecycle of a recipe URL import. */
 export const RECIPE_IMPORT_STATUSES = ['queued', 'running', 'succeeded', 'failed'] as const;
@@ -65,6 +66,7 @@ export const recipeSchema = z
     tags: tagsSchema,
     sourceUrl: sourceUrlSchema.nullable(),
     sourceName: sourceNameSchema.nullable(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -92,6 +94,7 @@ export const createRecipeRequestSchema = z
     tags: tagsSchema.optional(),
     sourceUrl: sourceUrlSchema.nullable().optional(),
     sourceName: sourceNameSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateRecipeRequest' });
@@ -111,6 +114,7 @@ export const updateRecipeRequestSchema = z
     tags: tagsSchema.optional(),
     sourceUrl: sourceUrlSchema.nullable().optional(),
     sourceName: sourceNameSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, { message: 'At least one field is required' })
@@ -477,6 +481,7 @@ export const pantryItemSchema = z
     storageUnitId: uuidSchema.nullable(),
     expiryDate: localDateSchema.nullable(),
     minQuantity: pantryQuantitySchema.nullable(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -501,6 +506,7 @@ export const createPantryItemRequestSchema = z
     storageUnitId: uuidSchema.nullable().optional(),
     expiryDate: localDateSchema.nullable().optional(),
     minQuantity: pantryQuantitySchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreatePantryItemRequest' });
@@ -517,6 +523,7 @@ export const updatePantryItemRequestSchema = z
     storageUnitId: uuidSchema.nullable().optional(),
     expiryDate: localDateSchema.nullable().optional(),
     minQuantity: pantryQuantitySchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, { message: 'At least one field is required' })

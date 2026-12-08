@@ -8,6 +8,7 @@ import {
   uuidSchema,
   uuidV7Schema,
 } from './common.js';
+import { customFieldsValuesSchema } from './custom-fields.js';
 
 /** Who a house manual entry is written for. */
 export const GUIDE_AUDIENCES = ['guest', 'technical'] as const;
@@ -130,6 +131,7 @@ export const guideEntrySchema = z
     title: titleSchema,
     body: bodySchema,
     sortOrder: z.int().min(0).max(32_767),
+    customFields: customFieldsValuesSchema,
     sealed: sealedSchema.nullable(),
     version: z.int().min(1),
     createdAt: instantSchema,
@@ -149,6 +151,7 @@ export const createGuideEntryRequestSchema = z
     title: titleSchema,
     body: bodySchema.default(''),
     sortOrder: z.int().min(0).max(32_767).default(0),
+    customFields: customFieldsValuesSchema.optional(),
     sealed: sealedSchema.nullable().optional(),
   })
   .strict()
@@ -164,6 +167,7 @@ export const updateGuideEntryRequestSchema = z
     title: titleSchema.optional(),
     body: bodySchema.optional(),
     sortOrder: z.int().min(0).max(32_767).optional(),
+    customFields: customFieldsValuesSchema.optional(),
     sealed: sealedSchema.nullable().optional(),
   })
   .strict()
@@ -190,6 +194,7 @@ export const shutoffSchema = z
     location: locationSchema,
     instructions: instructionsSchema,
     visibleToGuests: z.boolean(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -206,6 +211,7 @@ export const createShutoffRequestSchema = z
     location: locationSchema,
     instructions: instructionsSchema.default(''),
     visibleToGuests: z.boolean().default(true),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateShutoffRequest' });
@@ -219,6 +225,7 @@ export const updateShutoffRequestSchema = z
     location: locationSchema.optional(),
     instructions: instructionsSchema.optional(),
     visibleToGuests: z.boolean().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, 'At least one field is required')
@@ -310,6 +317,7 @@ export const contactSchema = z
     notes: notesSchema.nullable(),
     rating: z.int().min(1).max(5).nullable(),
     visibleToGuests: z.boolean(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -335,6 +343,7 @@ export const createContactRequestSchema = z
     notes: notesSchema.nullable().optional(),
     rating: z.int().min(1).max(5).nullable().optional(),
     visibleToGuests: z.boolean().default(false),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateContactRequest' });
@@ -357,6 +366,7 @@ export const updateContactRequestSchema = z
     notes: notesSchema.nullable().optional(),
     rating: z.int().min(1).max(5).nullable().optional(),
     visibleToGuests: z.boolean().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, 'At least one field is required')
@@ -448,6 +458,7 @@ export const utilitySchema = z
     autopay: z.boolean(),
     notes: notesSchema.nullable(),
     templateId: uuidSchema.nullable(),
+    customFields: customFieldsValuesSchema,
     sealed: sealedSchema.nullable(),
     version: z.int().min(1),
     createdAt: instantSchema,
@@ -475,6 +486,7 @@ export const createUtilityRequestSchema = z
     autopay: z.boolean().default(false),
     notes: notesSchema.nullable().optional(),
     templateId: uuidSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
     sealed: sealedSchema.nullable().optional(),
   })
   .strict()
@@ -498,6 +510,7 @@ export const updateUtilityRequestSchema = z
     autopay: z.boolean().optional(),
     notes: notesSchema.nullable().optional(),
     templateId: uuidSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
     sealed: sealedSchema.nullable().optional(),
   })
   .strict()
@@ -713,6 +726,7 @@ export const maintenanceTaskSchema = z
     lastDoneOn: localDateSchema.nullable(),
     estimatedCost: costSchema.nullable(),
     active: z.boolean(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -735,6 +749,7 @@ export const createMaintenanceTaskRequestSchema = z
     lastDoneOn: localDateSchema.nullable().optional(),
     estimatedCost: costSchema.nullable().optional(),
     active: z.boolean().default(true),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateMaintenanceTaskRequest' });
@@ -754,6 +769,7 @@ export const updateMaintenanceTaskRequestSchema = z
     lastDoneOn: localDateSchema.nullable().optional(),
     estimatedCost: costSchema.nullable().optional(),
     active: z.boolean().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, 'At least one field is required')

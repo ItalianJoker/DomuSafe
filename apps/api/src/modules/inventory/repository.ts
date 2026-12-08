@@ -77,6 +77,7 @@ export async function insertRoom(
     readonly photoDayStorageRef: string | null;
     readonly photoEveningStorageRef: string | null;
     readonly photoLightsOffStorageRef: string | null;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<RoomRow> {
@@ -177,6 +178,7 @@ export async function updateRoom(
     readonly photoDayStorageRef?: string | null;
     readonly photoEveningStorageRef?: string | null;
     readonly photoLightsOffStorageRef?: string | null;
+    readonly customFields?: Record<string, unknown>;
     readonly deletedAt?: Date;
     readonly updatedBy: string;
   },
@@ -201,6 +203,7 @@ export async function updateRoom(
       ...(patch.photoLightsOffStorageRef === undefined
         ? {}
         : { photoLightsOffStorageRef: patch.photoLightsOffStorageRef }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       version: sql`${rooms.version} + 1`,
@@ -395,6 +398,7 @@ export async function insertInventoryItem(
     readonly photoDataUrl: string | null;
     readonly receiptCaption: string | null;
     readonly receiptDataUrl: string | null;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<InventoryItemRow> {
@@ -424,6 +428,7 @@ export async function insertInventoryItem(
       photoDataUrl: input.photoDataUrl,
       receiptCaption: input.receiptCaption,
       receiptDataUrl: input.receiptDataUrl,
+      customFields: input.customFields,
       createdBy: input.createdBy,
       updatedBy: input.createdBy,
     })
@@ -534,6 +539,7 @@ export async function updateInventoryItem(
     readonly photoDataUrl?: string | null;
     readonly receiptCaption?: string | null;
     readonly receiptDataUrl?: string | null;
+    readonly customFields?: Record<string, unknown>;
     readonly deletedAt?: Date;
     readonly updatedBy: string;
   },
@@ -562,6 +568,7 @@ export async function updateInventoryItem(
       ...(patch.photoDataUrl === undefined ? {} : { photoDataUrl: patch.photoDataUrl }),
       ...(patch.receiptCaption === undefined ? {} : { receiptCaption: patch.receiptCaption }),
       ...(patch.receiptDataUrl === undefined ? {} : { receiptDataUrl: patch.receiptDataUrl }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       version: sql`${inventoryItems.version} + 1`,

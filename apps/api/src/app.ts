@@ -24,6 +24,8 @@ import { calendarRoutes } from './modules/calendar/routes.js';
 import { createCalendarService } from './modules/calendar/service.js';
 import { careRoutes } from './modules/care/routes.js';
 import { createCareService } from './modules/care/service.js';
+import { customFieldRoutes } from './modules/custom-fields/routes.js';
+import { createCustomFieldsService } from './modules/custom-fields/service.js';
 import { deadlineRoutes } from './modules/deadlines/routes.js';
 import { createDeadlinesService } from './modules/deadlines/service.js';
 import { houseRoutes } from './modules/house/routes.js';
@@ -121,6 +123,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const tenancy = createTenancyService(db);
   const billing = createBillingService(db);
   const branding = createBrandingService(db, tenancy);
+  const customFields = createCustomFieldsService(db);
   const backup = createBackupService(db);
   const house = createHouseService(db, () => new Date(), emit);
   const inventory = createInventoryService(db);
@@ -297,6 +300,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(personaleRoutes, { personale });
   await app.register(printRoutes, { print });
   await app.register(brandingRoutes, { branding });
+  await app.register(customFieldRoutes, { customFields });
   await app.register(backupRoutes, { backup });
   await app.register(vaultRoutes, { vault });
   await app.register(successionRoutes, { succession });
