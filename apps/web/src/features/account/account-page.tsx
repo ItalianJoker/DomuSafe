@@ -15,6 +15,10 @@ import { applyTheme, type ThemePreference } from '@/lib/theme.js';
 import { m } from '@/paraglide/messages.js';
 import { setLocale } from '@/paraglide/runtime.js';
 
+const PlanPanel = lazy(() =>
+  import('@/features/account/plan-panel.js').then((mod) => ({ default: mod.PlanPanel })),
+);
+
 const HostMarkPanel = lazy(() =>
   import('@/features/branding/host-mark-panel.js').then((mod) => ({ default: mod.HostMarkPanel })),
 );
@@ -36,12 +40,12 @@ const ExternalAccessPanel = lazy(() =>
 );
 
 /**
- * Account section: name, language, theme, external access, browser deadline alerts, family backup export,
- * host mark and sign-out.
+ * Account section: name, language, theme, plan and trial, external access, browser deadline alerts,
+ * family backup export, host mark and sign-out.
  *
  * Preconditions: `me` is the signed-in account and `familyId` is one of their families.
  * Postconditions: theme is saved on the account and painted immediately; sign-out clears the cache.
- * Host mark, backup, browser alerts and external access load lazily so the shell gzip budget stays intact.
+ * Plan, host mark, backup, browser alerts and external access load lazily so the shell gzip budget stays intact.
  *
  * @param props - Current account and the open family.
  * @returns The section.
@@ -143,6 +147,9 @@ export function AccountPage(props: { readonly me: Me; readonly familyId: string 
         </Select>
       </div>
       <ThemeControl value={props.me.theme} onChange={(theme) => void saveTheme(theme)} />
+      <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
+        <PlanPanel me={props.me} familyId={props.familyId} />
+      </Suspense>
       <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
         <ExternalAccessPanel />
       </Suspense>

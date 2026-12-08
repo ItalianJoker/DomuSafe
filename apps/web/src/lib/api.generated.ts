@@ -334,6 +334,40 @@ export interface paths {
         patch: operations["tenancy.updateMember"];
         trace?: never;
     };
+    "/api/v1/families/{familyId}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paid and effective plan, trial, limits, usage and features */
+        get: operations["billing.getStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/families/{familyId}/billing/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the one-time thirty-day Premium trial for the family owner */
+        post: operations["billing.startTrial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/families/{familyId}/houses/{houseId}/guide-entries": {
         parameters: {
             query?: never;
@@ -2951,6 +2985,307 @@ export interface components {
         };
         ExportCatalogInput: {
             modules: components["schemas"]["ExportCatalogModuleInput"][];
+        };
+        /** @enum {string} */
+        MemberRoleInput: "admin" | "parent" | "child" | "caregiver" | "guest";
+        /** @enum {string} */
+        PlanTierInput: "free" | "basic" | "advanced" | "premium";
+        EffectivePlanInput: {
+            tier: components["schemas"]["PlanTierInput"];
+            /** @enum {string} */
+            source: "paid" | "trial";
+            trialEndsAt: string | null;
+            watermark: boolean;
+        };
+        FamilyInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            ownerAccountId: string;
+            /** @description IANA time zone, for example Europe/Rome */
+            timezone: string;
+            /**
+             * @description ISO 4217 currency code
+             * @enum {string}
+             */
+            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale: "it" | "en";
+            plan: components["schemas"]["EffectivePlanInput"];
+            role: components["schemas"]["MemberRoleInput"];
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        CreateFamilyRequestInput: {
+            name: string;
+            /**
+             * @description IANA time zone, for example Europe/Rome
+             * @default Europe/Rome
+             */
+            timezone: string;
+            /**
+             * @description ISO 4217 currency code
+             * @default EUR
+             * @enum {string}
+             */
+            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
+            /**
+             * @description Interface language
+             * @default it
+             * @enum {string}
+             */
+            locale: "it" | "en";
+            firstHouse: {
+                name: string;
+            };
+        };
+        UpdateFamilyRequestInput: {
+            name?: string;
+            /** @description IANA time zone, for example Europe/Rome */
+            timezone?: string;
+            /**
+             * @description ISO 4217 currency code
+             * @enum {string}
+             */
+            baseCurrency?: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale?: "it" | "en";
+        };
+        FamilyListInput: {
+            items: components["schemas"]["FamilyInput"][];
+        };
+        HouseInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            name: string;
+            addressLine: string | null;
+            postalCode: string | null;
+            city: string | null;
+            province: string | null;
+            country: string;
+            sortOrder: number;
+            planLocked: boolean;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        CreateHouseRequestInput: {
+            name: string;
+            addressLine?: string | null;
+            postalCode?: string | null;
+            city?: string | null;
+            province?: string | null;
+            /** @default IT */
+            country: string;
+            sortOrder?: number;
+        };
+        UpdateHouseRequestInput: {
+            name?: string;
+            addressLine?: string | null;
+            postalCode?: string | null;
+            city?: string | null;
+            province?: string | null;
+            country?: string;
+            sortOrder?: number;
+        };
+        HousePageInput: {
+            items: components["schemas"]["HouseInput"][];
+            nextCursor: string | null;
+        };
+        MembershipInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            accountId: string;
+            displayName: string;
+            role: components["schemas"]["MemberRoleInput"];
+            isOwner: boolean;
+            /** @enum {string} */
+            status: "active" | "suspended" | "left";
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            vaultFamily: boolean;
+            expiresAt: string | null;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+        };
+        MembershipPageInput: {
+            items: components["schemas"]["MembershipInput"][];
+            nextCursor: string | null;
+        };
+        UpdateMembershipRequestInput: {
+            role?: components["schemas"]["MemberRoleInput"];
+            allHouses?: boolean;
+            houseIds?: string[];
+            allResidents?: boolean;
+            residentIds?: string[];
+            vaultFamily?: boolean;
+            expiresAt?: string | null;
+        };
+        MeInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            accountId: string;
+            /** Format: email */
+            email: string;
+            emailVerified: boolean;
+            displayName: string;
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale: "it" | "en";
+            /** @enum {string} */
+            theme: "light" | "dark" | "system";
+            twoFactorEnabled: boolean;
+            primaryFamilyId: string | null;
+            lastFamilyId: string | null;
+            lastHouseId: string | null;
+            vapidPublicKey: string | null;
+            families: {
+                /**
+                 * Format: uuid
+                 * @description UUID in canonical lowercase form
+                 */
+                id: string;
+                name: string;
+                role: components["schemas"]["MemberRoleInput"];
+                plan: components["schemas"]["PlanTierInput"];
+                vaultFamily: boolean;
+            }[];
+        };
+        UpdateProfileRequestInput: {
+            displayName?: string;
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale?: "it" | "en";
+            /** @enum {string} */
+            theme?: "light" | "dark" | "system";
+            lastFamilyId?: string | null;
+            lastHouseId?: string | null;
+        };
+        /** @enum {string} */
+        PlanSourceInput: "default" | "stripe" | "operator";
+        /** @enum {string} */
+        PlanFeatureInput: "sos" | "finance" | "home_automation" | "integrations" | "vault_family" | "vault_personal" | "taxes" | "succession" | "custom_fields" | "audit_log" | "realtime_sync" | "branding";
+        BillingTrialInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            endsAt: string;
+            activeOnThisFamily: boolean;
+        };
+        BillingStatusInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            paidPlan: components["schemas"]["PlanTierInput"];
+            planSource: components["schemas"]["PlanSourceInput"];
+            effectivePlan: components["schemas"]["EffectivePlanInput"];
+            trial: components["schemas"]["BillingTrialInput"] | null;
+            canStartTrial: boolean;
+            limits: {
+                houses: number | null;
+                residents: number | null;
+                pets: number | null;
+            };
+            usage: {
+                houses: number;
+                residents: number;
+                pets: number;
+            };
+            features: components["schemas"]["PlanFeatureInput"][];
+        };
+        StartTrialResponseInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            endsAt: string;
+            /** @constant */
+            effectivePlan: "premium";
         };
         PutFamilyBrandingRequestInput: {
             displayName: string | null;
@@ -6938,243 +7273,6 @@ export interface components {
             retryAfterSeconds?: number;
             currentKeyVersion?: number;
         };
-        /** @enum {string} */
-        MemberRoleInput: "admin" | "parent" | "child" | "caregiver" | "guest";
-        /** @enum {string} */
-        PlanTierInput: "free" | "basic" | "advanced" | "premium";
-        EffectivePlanInput: {
-            tier: components["schemas"]["PlanTierInput"];
-            /** @enum {string} */
-            source: "paid" | "trial";
-            trialEndsAt: string | null;
-            watermark: boolean;
-        };
-        FamilyInput: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            name: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            ownerAccountId: string;
-            /** @description IANA time zone, for example Europe/Rome */
-            timezone: string;
-            /**
-             * @description ISO 4217 currency code
-             * @enum {string}
-             */
-            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale: "it" | "en";
-            plan: components["schemas"]["EffectivePlanInput"];
-            role: components["schemas"]["MemberRoleInput"];
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            updatedAt: string;
-        };
-        CreateFamilyRequestInput: {
-            name: string;
-            /**
-             * @description IANA time zone, for example Europe/Rome
-             * @default Europe/Rome
-             */
-            timezone: string;
-            /**
-             * @description ISO 4217 currency code
-             * @default EUR
-             * @enum {string}
-             */
-            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
-            /**
-             * @description Interface language
-             * @default it
-             * @enum {string}
-             */
-            locale: "it" | "en";
-            firstHouse: {
-                name: string;
-            };
-        };
-        UpdateFamilyRequestInput: {
-            name?: string;
-            /** @description IANA time zone, for example Europe/Rome */
-            timezone?: string;
-            /**
-             * @description ISO 4217 currency code
-             * @enum {string}
-             */
-            baseCurrency?: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale?: "it" | "en";
-        };
-        FamilyListInput: {
-            items: components["schemas"]["FamilyInput"][];
-        };
-        HouseInput: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            familyId: string;
-            name: string;
-            addressLine: string | null;
-            postalCode: string | null;
-            city: string | null;
-            province: string | null;
-            country: string;
-            sortOrder: number;
-            planLocked: boolean;
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            updatedAt: string;
-        };
-        CreateHouseRequestInput: {
-            name: string;
-            addressLine?: string | null;
-            postalCode?: string | null;
-            city?: string | null;
-            province?: string | null;
-            /** @default IT */
-            country: string;
-            sortOrder?: number;
-        };
-        UpdateHouseRequestInput: {
-            name?: string;
-            addressLine?: string | null;
-            postalCode?: string | null;
-            city?: string | null;
-            province?: string | null;
-            country?: string;
-            sortOrder?: number;
-        };
-        HousePageInput: {
-            items: components["schemas"]["HouseInput"][];
-            nextCursor: string | null;
-        };
-        MembershipInput: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            familyId: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            accountId: string;
-            displayName: string;
-            role: components["schemas"]["MemberRoleInput"];
-            isOwner: boolean;
-            /** @enum {string} */
-            status: "active" | "suspended" | "left";
-            allHouses: boolean;
-            houseIds: string[];
-            allResidents: boolean;
-            residentIds: string[];
-            vaultFamily: boolean;
-            expiresAt: string | null;
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-        };
-        MembershipPageInput: {
-            items: components["schemas"]["MembershipInput"][];
-            nextCursor: string | null;
-        };
-        UpdateMembershipRequestInput: {
-            role?: components["schemas"]["MemberRoleInput"];
-            allHouses?: boolean;
-            houseIds?: string[];
-            allResidents?: boolean;
-            residentIds?: string[];
-            vaultFamily?: boolean;
-            expiresAt?: string | null;
-        };
-        MeInput: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            accountId: string;
-            /** Format: email */
-            email: string;
-            emailVerified: boolean;
-            displayName: string;
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale: "it" | "en";
-            /** @enum {string} */
-            theme: "light" | "dark" | "system";
-            twoFactorEnabled: boolean;
-            primaryFamilyId: string | null;
-            lastFamilyId: string | null;
-            lastHouseId: string | null;
-            vapidPublicKey: string | null;
-            families: {
-                /**
-                 * Format: uuid
-                 * @description UUID in canonical lowercase form
-                 */
-                id: string;
-                name: string;
-                role: components["schemas"]["MemberRoleInput"];
-                plan: components["schemas"]["PlanTierInput"];
-                vaultFamily: boolean;
-            }[];
-        };
-        UpdateProfileRequestInput: {
-            displayName?: string;
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale?: "it" | "en";
-            /** @enum {string} */
-            theme?: "light" | "dark" | "system";
-            lastFamilyId?: string | null;
-            lastHouseId?: string | null;
-        };
         AccountKeysInput: {
             /** @constant */
             state: "ready";
@@ -7459,6 +7557,307 @@ export interface components {
         };
         ExportCatalog: {
             modules: components["schemas"]["ExportCatalogModule"][];
+        };
+        /** @enum {string} */
+        MemberRole: "admin" | "parent" | "child" | "caregiver" | "guest";
+        /** @enum {string} */
+        PlanTier: "free" | "basic" | "advanced" | "premium";
+        EffectivePlan: {
+            tier: components["schemas"]["PlanTier"];
+            /** @enum {string} */
+            source: "paid" | "trial";
+            trialEndsAt: string | null;
+            watermark: boolean;
+        };
+        Family: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            ownerAccountId: string;
+            /** @description IANA time zone, for example Europe/Rome */
+            timezone: string;
+            /**
+             * @description ISO 4217 currency code
+             * @enum {string}
+             */
+            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale: "it" | "en";
+            plan: components["schemas"]["EffectivePlan"];
+            role: components["schemas"]["MemberRole"];
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        CreateFamilyRequest: {
+            name: string;
+            /**
+             * @description IANA time zone, for example Europe/Rome
+             * @default Europe/Rome
+             */
+            timezone: string;
+            /**
+             * @description ISO 4217 currency code
+             * @default EUR
+             * @enum {string}
+             */
+            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
+            /**
+             * @description Interface language
+             * @default it
+             * @enum {string}
+             */
+            locale: "it" | "en";
+            firstHouse: {
+                name: string;
+            };
+        };
+        UpdateFamilyRequest: {
+            name?: string;
+            /** @description IANA time zone, for example Europe/Rome */
+            timezone?: string;
+            /**
+             * @description ISO 4217 currency code
+             * @enum {string}
+             */
+            baseCurrency?: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale?: "it" | "en";
+        };
+        FamilyList: {
+            items: components["schemas"]["Family"][];
+        };
+        House: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            name: string;
+            addressLine: string | null;
+            postalCode: string | null;
+            city: string | null;
+            province: string | null;
+            country: string;
+            sortOrder: number;
+            planLocked: boolean;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        CreateHouseRequest: {
+            name: string;
+            addressLine?: string | null;
+            postalCode?: string | null;
+            city?: string | null;
+            province?: string | null;
+            /** @default IT */
+            country: string;
+            sortOrder?: number;
+        };
+        UpdateHouseRequest: {
+            name?: string;
+            addressLine?: string | null;
+            postalCode?: string | null;
+            city?: string | null;
+            province?: string | null;
+            country?: string;
+            sortOrder?: number;
+        };
+        HousePage: {
+            items: components["schemas"]["House"][];
+            nextCursor: string | null;
+        };
+        Membership: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            accountId: string;
+            displayName: string;
+            role: components["schemas"]["MemberRole"];
+            isOwner: boolean;
+            /** @enum {string} */
+            status: "active" | "suspended" | "left";
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            vaultFamily: boolean;
+            expiresAt: string | null;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+        };
+        MembershipPage: {
+            items: components["schemas"]["Membership"][];
+            nextCursor: string | null;
+        };
+        UpdateMembershipRequest: {
+            role?: components["schemas"]["MemberRole"];
+            allHouses?: boolean;
+            houseIds?: string[];
+            allResidents?: boolean;
+            residentIds?: string[];
+            vaultFamily?: boolean;
+            expiresAt?: string | null;
+        };
+        Me: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            accountId: string;
+            /** Format: email */
+            email: string;
+            emailVerified: boolean;
+            displayName: string;
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale: "it" | "en";
+            /** @enum {string} */
+            theme: "light" | "dark" | "system";
+            twoFactorEnabled: boolean;
+            primaryFamilyId: string | null;
+            lastFamilyId: string | null;
+            lastHouseId: string | null;
+            vapidPublicKey: string | null;
+            families: {
+                /**
+                 * Format: uuid
+                 * @description UUID in canonical lowercase form
+                 */
+                id: string;
+                name: string;
+                role: components["schemas"]["MemberRole"];
+                plan: components["schemas"]["PlanTier"];
+                vaultFamily: boolean;
+            }[];
+        };
+        UpdateProfileRequest: {
+            displayName?: string;
+            /**
+             * @description Interface language
+             * @enum {string}
+             */
+            locale?: "it" | "en";
+            /** @enum {string} */
+            theme?: "light" | "dark" | "system";
+            lastFamilyId?: string | null;
+            lastHouseId?: string | null;
+        };
+        /** @enum {string} */
+        PlanSource: "default" | "stripe" | "operator";
+        /** @enum {string} */
+        PlanFeature: "sos" | "finance" | "home_automation" | "integrations" | "vault_family" | "vault_personal" | "taxes" | "succession" | "custom_fields" | "audit_log" | "realtime_sync" | "branding";
+        BillingTrial: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            endsAt: string;
+            activeOnThisFamily: boolean;
+        };
+        BillingStatus: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            paidPlan: components["schemas"]["PlanTier"];
+            planSource: components["schemas"]["PlanSource"];
+            effectivePlan: components["schemas"]["EffectivePlan"];
+            trial: components["schemas"]["BillingTrial"] | null;
+            canStartTrial: boolean;
+            limits: {
+                houses: number | null;
+                residents: number | null;
+                pets: number | null;
+            };
+            usage: {
+                houses: number;
+                residents: number;
+                pets: number;
+            };
+            features: components["schemas"]["PlanFeature"][];
+        };
+        StartTrialResponse: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            endsAt: string;
+            /** @constant */
+            effectivePlan: "premium";
         };
         PutFamilyBrandingRequest: {
             displayName: string | null;
@@ -11446,243 +11845,6 @@ export interface components {
             retryAfterSeconds?: number;
             currentKeyVersion?: number;
         };
-        /** @enum {string} */
-        MemberRole: "admin" | "parent" | "child" | "caregiver" | "guest";
-        /** @enum {string} */
-        PlanTier: "free" | "basic" | "advanced" | "premium";
-        EffectivePlan: {
-            tier: components["schemas"]["PlanTier"];
-            /** @enum {string} */
-            source: "paid" | "trial";
-            trialEndsAt: string | null;
-            watermark: boolean;
-        };
-        Family: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            name: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            ownerAccountId: string;
-            /** @description IANA time zone, for example Europe/Rome */
-            timezone: string;
-            /**
-             * @description ISO 4217 currency code
-             * @enum {string}
-             */
-            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale: "it" | "en";
-            plan: components["schemas"]["EffectivePlan"];
-            role: components["schemas"]["MemberRole"];
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            updatedAt: string;
-        };
-        CreateFamilyRequest: {
-            name: string;
-            /**
-             * @description IANA time zone, for example Europe/Rome
-             * @default Europe/Rome
-             */
-            timezone: string;
-            /**
-             * @description ISO 4217 currency code
-             * @default EUR
-             * @enum {string}
-             */
-            baseCurrency: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
-            /**
-             * @description Interface language
-             * @default it
-             * @enum {string}
-             */
-            locale: "it" | "en";
-            firstHouse: {
-                name: string;
-            };
-        };
-        UpdateFamilyRequest: {
-            name?: string;
-            /** @description IANA time zone, for example Europe/Rome */
-            timezone?: string;
-            /**
-             * @description ISO 4217 currency code
-             * @enum {string}
-             */
-            baseCurrency?: "EUR" | "USD" | "JPY" | "CZK" | "DKK" | "GBP" | "HUF" | "PLN" | "RON" | "SEK" | "CHF" | "ISK" | "NOK" | "TRY" | "AUD" | "BRL" | "CAD" | "CNY" | "HKD" | "IDR" | "ILS" | "INR" | "KRW" | "MXN" | "MYR" | "NZD" | "PHP" | "SGD" | "THB" | "ZAR";
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale?: "it" | "en";
-        };
-        FamilyList: {
-            items: components["schemas"]["Family"][];
-        };
-        House: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            familyId: string;
-            name: string;
-            addressLine: string | null;
-            postalCode: string | null;
-            city: string | null;
-            province: string | null;
-            country: string;
-            sortOrder: number;
-            planLocked: boolean;
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            updatedAt: string;
-        };
-        CreateHouseRequest: {
-            name: string;
-            addressLine?: string | null;
-            postalCode?: string | null;
-            city?: string | null;
-            province?: string | null;
-            /** @default IT */
-            country: string;
-            sortOrder?: number;
-        };
-        UpdateHouseRequest: {
-            name?: string;
-            addressLine?: string | null;
-            postalCode?: string | null;
-            city?: string | null;
-            province?: string | null;
-            country?: string;
-            sortOrder?: number;
-        };
-        HousePage: {
-            items: components["schemas"]["House"][];
-            nextCursor: string | null;
-        };
-        Membership: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            familyId: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            accountId: string;
-            displayName: string;
-            role: components["schemas"]["MemberRole"];
-            isOwner: boolean;
-            /** @enum {string} */
-            status: "active" | "suspended" | "left";
-            allHouses: boolean;
-            houseIds: string[];
-            allResidents: boolean;
-            residentIds: string[];
-            vaultFamily: boolean;
-            expiresAt: string | null;
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-        };
-        MembershipPage: {
-            items: components["schemas"]["Membership"][];
-            nextCursor: string | null;
-        };
-        UpdateMembershipRequest: {
-            role?: components["schemas"]["MemberRole"];
-            allHouses?: boolean;
-            houseIds?: string[];
-            allResidents?: boolean;
-            residentIds?: string[];
-            vaultFamily?: boolean;
-            expiresAt?: string | null;
-        };
-        Me: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            accountId: string;
-            /** Format: email */
-            email: string;
-            emailVerified: boolean;
-            displayName: string;
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale: "it" | "en";
-            /** @enum {string} */
-            theme: "light" | "dark" | "system";
-            twoFactorEnabled: boolean;
-            primaryFamilyId: string | null;
-            lastFamilyId: string | null;
-            lastHouseId: string | null;
-            vapidPublicKey: string | null;
-            families: {
-                /**
-                 * Format: uuid
-                 * @description UUID in canonical lowercase form
-                 */
-                id: string;
-                name: string;
-                role: components["schemas"]["MemberRole"];
-                plan: components["schemas"]["PlanTier"];
-                vaultFamily: boolean;
-            }[];
-        };
-        UpdateProfileRequest: {
-            displayName?: string;
-            /**
-             * @description Interface language
-             * @enum {string}
-             */
-            locale?: "it" | "en";
-            /** @enum {string} */
-            theme?: "light" | "dark" | "system";
-            lastFamilyId?: string | null;
-            lastHouseId?: string | null;
-        };
         AccountKeys: {
             /** @constant */
             state: "ready";
@@ -13254,6 +13416,127 @@ export interface operations {
             };
             /** @description Default Response */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "billing.getStatus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID in canonical lowercase form */
+                familyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingStatus"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "billing.startTrial": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID chosen by the client; replays return the stored response for 24 hours */
+                "idempotency-key"?: string;
+            };
+            path: {
+                /** @description UUID in canonical lowercase form */
+                familyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartTrialResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

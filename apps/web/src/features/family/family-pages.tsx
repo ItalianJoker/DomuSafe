@@ -239,16 +239,38 @@ export function FamilyPage(props: { readonly me: Me; readonly familyId: string; 
             {family.isError ? problemText(family.error) : m.loading()}
           </p>
         ) : (
-          <p className="text-[13px] text-muted-foreground">
-            {planText(family.data.plan.tier)}
-            {family.data.plan.source === 'trial' ? ` · ${m.planTrial()}` : ''}
-            {role === undefined ? '' : ` · ${roleText(role)}`}
-            {limit === null
-              ? ''
-              : limit === 1
-                ? ` · ${m.houseLimitOne()}`
-                : ` · ${m.houseLimit({ count: String(limit) })}`}
-          </p>
+          <div className="grid gap-1">
+            <p className="text-[13px] text-muted-foreground">
+              {planText(family.data.plan.tier)}
+              {family.data.plan.source === 'trial' ? ` · ${m.planTrial()}` : ''}
+              {role === undefined ? '' : ` · ${roleText(role)}`}
+              {limit === null
+                ? ''
+                : limit === 1
+                  ? ` · ${m.houseLimitOne()}`
+                  : ` · ${m.houseLimit({ count: String(limit) })}`}
+            </p>
+            {family.data.plan.source === 'trial' && family.data.plan.trialEndsAt !== null ? (
+              <p className="text-[13px] text-muted-foreground">
+                {m.planTrialActive({
+                  date: new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(
+                    new Date(family.data.plan.trialEndsAt),
+                  ),
+                })}
+              </p>
+            ) : null}
+            {role !== undefined && roleAllows(role, 'billing.read') ? (
+              <p className="text-[13px] text-muted-foreground">
+                <Link
+                  to="/f/$familyId/c/$houseId/account"
+                  params={{ familyId: props.familyId, houseId: props.houseId }}
+                  className="underline underline-offset-2"
+                >
+                  {m.planManageInAccount()}
+                </Link>
+              </p>
+            ) : null}
+          </div>
         )}
         <div className="mt-4">
           <Button size="emergency" asChild>

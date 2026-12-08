@@ -43,6 +43,10 @@ export const openApiPlugin = fp(
             description: 'Family-visible product news feed for the overview dashboard',
           },
           { name: 'tenancy', description: 'Families, houses and members' },
+          {
+            name: 'billing',
+            description: 'Family plan status, limits, usage and the one-time Premium trial',
+          },
           { name: 'deadlines', description: 'Overview deadlines grouped for the dashboard' },
           {
             name: 'backup',

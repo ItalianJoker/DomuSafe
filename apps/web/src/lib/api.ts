@@ -1,10 +1,12 @@
 import {
   HEADERS,
   PROBLEM_TITLES,
+  billingStatusSchema,
   familyBrandingResponseSchema,
   familyListSchema,
   familySchema,
   formatEtag,
+  startTrialResponseSchema,
   contactPageSchema,
   contactSchema,
   guideEntryPageSchema,
@@ -105,8 +107,10 @@ import {
   type CreateUtilityRequest,
   type CreateUtilityTemplateRequest,
   type CreateWasteCollectionRequest,
+  type BillingStatus,
   type Family,
   type FamilyBranding,
+  type StartTrialResponse,
   type GuideEntry,
   type GuestView,
   type House,
@@ -1674,6 +1678,29 @@ export interface DomusafeApi {
    * @returns The mark, or null.
    */
   getBranding(familyId: string): Promise<FamilyBranding | null>;
+  /**
+   * Paid and effective plan, trial, limits, usage and features of a family.
+   *
+   * Preconditions: the caller is an administrator (`billing.read`).
+   * Postconditions: usage counts only active, unlocked houses, residents and pets.
+   * Data contract: trial is the caller's one-time Premium trial when present.
+   *
+   * @param familyId - Family id.
+   * @returns Billing status.
+   */
+  getBillingStatus(familyId: string): Promise<BillingStatus>;
+  /**
+   * Starts the one-time thirty-day Premium trial for the family owner.
+   *
+   * Preconditions: the caller is the owner and has never started a trial.
+   * Postconditions: the effective plan is Premium for thirty days.
+   * Data contract: response matches phase 3 §6.4.
+   *
+   * @param familyId - Family id.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The started trial window.
+   */
+  startBillingTrial(familyId: string, idempotencyKey: string): Promise<StartTrialResponse>;
   /**
    * Replaces the host mark, or clears it when every field is null.
    *
@@ -3600,6 +3627,19 @@ export function createApi(options: ApiOptions = {}): DomusafeApi {
         params: { path: { familyId } },
       });
       return (await unwrap(familyBrandingResponseSchema, result)).branding;
+    },
+    async getBillingStatus(familyId) {
+      const result = await client.GET('/api/v1/families/{familyId}/billing', {
+        params: { path: { familyId } },
+      });
+      return unwrap(billingStatusSchema, result);
+    },
+    async startBillingTrial(familyId, idempotencyKey) {
+      const result = await client.POST('/api/v1/families/{familyId}/billing/trial', {
+        params: { path: { familyId } },
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(startTrialResponseSchema, result);
     },
     async putBranding(familyId, version, body, idempotencyKey) {
       const result = await client.PUT('/api/v1/families/{familyId}/branding', {
