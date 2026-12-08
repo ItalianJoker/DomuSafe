@@ -68,6 +68,11 @@ const PublicHousePage = lazy(() =>
 const PublicRescuePage = lazy(() =>
   import('@/features/print/public-pages.js').then((mod) => ({ default: mod.PublicRescuePage })),
 );
+const AcceptInvitationPage = lazy(() =>
+  import('@/features/family/accept-invitation-page.js').then((mod) => ({
+    default: mod.AcceptInvitationPage,
+  })),
+);
 const ExtraPage = lazy(() =>
   import('@/features/extra/extra-page.js').then((mod) => ({ default: mod.ExtraPage })),
 );
@@ -459,11 +464,25 @@ const publicRescueRoute = createRoute({
   },
 });
 
+const acceptInvitationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/i/$token',
+  component: function AcceptInvitationFrame() {
+    const { token } = acceptInvitationRoute.useParams();
+    return (
+      <Suspended>
+        <AcceptInvitationPage token={token} />
+      </Suspended>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   signupRoute,
   publicHouseRoute,
   publicRescueRoute,
+  acceptInvitationRoute,
   appRoute.addChildren([
     entryRoute,
     createFamilyRoute,

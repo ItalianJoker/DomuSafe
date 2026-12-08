@@ -368,6 +368,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/families/{familyId}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitations of the family */
+        get: operations["invitations.list"];
+        put?: never;
+        /** Create a single-use family invitation (link, QR or email) */
+        post: operations["invitations.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/families/{familyId}/invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a pending invitation */
+        delete: operations["invitations.revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/invitations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public invitation preview and key package, without a sign-in */
+        get: operations["invitations.getPublic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a family invitation for the current account */
+        post: operations["invitations.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/families/{familyId}/houses/{houseId}/guide-entries": {
         parameters: {
             query?: never;
@@ -6283,6 +6352,226 @@ export interface components {
         SavedFilterListInput: {
             items: components["schemas"]["SavedFilterInput"][];
         };
+        PublicationInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            houseId: string;
+            /** @enum {string} */
+            kind: "house_page" | "rescue_sheet";
+            token: string | null;
+            revokedAt: string | null;
+            lastScannedAt: string | null;
+            scanCount: number;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        PublicationListInput: {
+            items: components["schemas"]["PublicationInput"][];
+        };
+        CreatePublicationRequestInput: {
+            /** @enum {string} */
+            kind: "house_page" | "rescue_sheet";
+        };
+        PublicationReadingInput: {
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            occurredAt: string;
+            /** @enum {string} */
+            kind: "house_page" | "rescue_sheet";
+            deviceLabel: ("Telefono" | "Tablet" | "Computer") | null;
+        };
+        PublicationReadingListInput: {
+            items: components["schemas"]["PublicationReadingInput"][];
+        };
+        PublicHousePageInput: {
+            houseName: string;
+            address: string | null;
+            shutoffs: {
+                /** @enum {string} */
+                kind: "water" | "gas" | "electricity";
+                location: string;
+                instructions: string;
+            }[];
+            tradespeople: {
+                displayName: string;
+                trade: string | null;
+                phone: string | null;
+                company: string | null;
+            }[];
+            primaryContact: {
+                displayName: string;
+                phone: string | null;
+                relationship: string | null;
+            } | null;
+            mark: components["schemas"]["SheetMarkInput"];
+        };
+        PublicRescueSheetInput: {
+            houseName: string;
+            residents: components["schemas"]["RescueSheetResidentInput"][];
+            pets: components["schemas"]["RescueSheetPetInput"][];
+            mark: components["schemas"]["SheetMarkInput"];
+        };
+        /** @enum {string} */
+        InvitableRoleInput: "admin" | "parent" | "child" | "caregiver" | "guest";
+        InvitationScopeRefInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            scopeId: string;
+            version: number;
+        };
+        InvitationInput: {
+            /**
+             * Format: uuid
+             * @description UUIDv7 generated by the client
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            role: components["schemas"]["InvitableRoleInput"];
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            membershipExpiresAt: string | null;
+            keyPackageScopes: components["schemas"]["InvitationScopeRefInput"][];
+            /** @enum {string} */
+            delivery: "link" | "qr" | "email";
+            email: string | null;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            expiresAt: string;
+            /** @enum {string} */
+            status: "pending" | "used" | "revoked" | "expired";
+            usedAt: string | null;
+            revokedAt: string | null;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        InvitationPageInput: {
+            items: components["schemas"]["InvitationInput"][];
+            nextCursor: string | null;
+        };
+        CreateInvitationRequestInput: {
+            /**
+             * Format: uuid
+             * @description UUIDv7 generated by the client
+             */
+            id: string;
+            role: components["schemas"]["InvitableRoleInput"];
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            membershipExpiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            expiresAt: string;
+            /** @description Bytes encoded as base64url without padding */
+            tokenHash: string;
+            /** @description Bytes encoded as base64url without padding */
+            keyPackage: string;
+            keyPackageScopes: components["schemas"]["InvitationScopeRefInput"][];
+            /** @enum {string} */
+            delivery: "link" | "qr" | "email";
+            email: string | null;
+        };
+        PublicInvitationInput: {
+            /**
+             * Format: uuid
+             * @description UUIDv7 generated by the client
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            familyName: string;
+            role: components["schemas"]["InvitableRoleInput"];
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            membershipExpiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            expiresAt: string;
+            /** @constant */
+            status: "pending";
+            /** @description Bytes encoded as base64url without padding */
+            keyPackage: string;
+            keyPackageScopes: components["schemas"]["InvitationScopeRefInput"][];
+        };
+        AcceptInvitationGrantInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            scopeId: string;
+            version: number;
+            /** @description Bytes encoded as base64url without padding */
+            grantBlob: string;
+        };
+        AcceptInvitationRequestInput: {
+            token: string;
+            grants: components["schemas"]["AcceptInvitationGrantInput"][];
+        };
+        AcceptInvitationResponseInput: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            membershipId: string;
+            role: components["schemas"]["MemberRoleInput"];
+        };
         RecipeIngredientInput: {
             name: string;
             quantity: number | null;
@@ -6789,88 +7078,6 @@ export interface components {
             title: string;
             body: string;
             url: string;
-        };
-        PublicationInput: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            familyId: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            houseId: string;
-            /** @enum {string} */
-            kind: "house_page" | "rescue_sheet";
-            token: string | null;
-            revokedAt: string | null;
-            lastScannedAt: string | null;
-            scanCount: number;
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            updatedAt: string;
-        };
-        PublicationListInput: {
-            items: components["schemas"]["PublicationInput"][];
-        };
-        CreatePublicationRequestInput: {
-            /** @enum {string} */
-            kind: "house_page" | "rescue_sheet";
-        };
-        PublicationReadingInput: {
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            occurredAt: string;
-            /** @enum {string} */
-            kind: "house_page" | "rescue_sheet";
-            deviceLabel: ("Telefono" | "Tablet" | "Computer") | null;
-        };
-        PublicationReadingListInput: {
-            items: components["schemas"]["PublicationReadingInput"][];
-        };
-        PublicHousePageInput: {
-            houseName: string;
-            address: string | null;
-            shutoffs: {
-                /** @enum {string} */
-                kind: "water" | "gas" | "electricity";
-                location: string;
-                instructions: string;
-            }[];
-            tradespeople: {
-                displayName: string;
-                trade: string | null;
-                phone: string | null;
-                company: string | null;
-            }[];
-            primaryContact: {
-                displayName: string;
-                phone: string | null;
-                relationship: string | null;
-            } | null;
-            mark: components["schemas"]["SheetMarkInput"];
-        };
-        PublicRescueSheetInput: {
-            houseName: string;
-            residents: components["schemas"]["RescueSheetResidentInput"][];
-            pets: components["schemas"]["RescueSheetPetInput"][];
-            mark: components["schemas"]["SheetMarkInput"];
         };
         ChoreInput: {
             /**
@@ -10855,6 +11062,226 @@ export interface components {
         SavedFilterList: {
             items: components["schemas"]["SavedFilter"][];
         };
+        Publication: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            houseId: string;
+            /** @enum {string} */
+            kind: "house_page" | "rescue_sheet";
+            token: string | null;
+            revokedAt: string | null;
+            lastScannedAt: string | null;
+            scanCount: number;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        PublicationList: {
+            items: components["schemas"]["Publication"][];
+        };
+        CreatePublicationRequest: {
+            /** @enum {string} */
+            kind: "house_page" | "rescue_sheet";
+        };
+        PublicationReading: {
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            occurredAt: string;
+            /** @enum {string} */
+            kind: "house_page" | "rescue_sheet";
+            deviceLabel: ("Telefono" | "Tablet" | "Computer") | null;
+        };
+        PublicationReadingList: {
+            items: components["schemas"]["PublicationReading"][];
+        };
+        PublicHousePage: {
+            houseName: string;
+            address: string | null;
+            shutoffs: {
+                /** @enum {string} */
+                kind: "water" | "gas" | "electricity";
+                location: string;
+                instructions: string;
+            }[];
+            tradespeople: {
+                displayName: string;
+                trade: string | null;
+                phone: string | null;
+                company: string | null;
+            }[];
+            primaryContact: {
+                displayName: string;
+                phone: string | null;
+                relationship: string | null;
+            } | null;
+            mark: components["schemas"]["SheetMark"];
+        };
+        PublicRescueSheet: {
+            houseName: string;
+            residents: components["schemas"]["RescueSheetResident"][];
+            pets: components["schemas"]["RescueSheetPet"][];
+            mark: components["schemas"]["SheetMark"];
+        };
+        /** @enum {string} */
+        InvitableRole: "admin" | "parent" | "child" | "caregiver" | "guest";
+        InvitationScopeRef: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            scopeId: string;
+            version: number;
+        };
+        Invitation: {
+            /**
+             * Format: uuid
+             * @description UUIDv7 generated by the client
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            role: components["schemas"]["InvitableRole"];
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            membershipExpiresAt: string | null;
+            keyPackageScopes: components["schemas"]["InvitationScopeRef"][];
+            /** @enum {string} */
+            delivery: "link" | "qr" | "email";
+            email: string | null;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            expiresAt: string;
+            /** @enum {string} */
+            status: "pending" | "used" | "revoked" | "expired";
+            usedAt: string | null;
+            revokedAt: string | null;
+            version: number;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            updatedAt: string;
+        };
+        InvitationPage: {
+            items: components["schemas"]["Invitation"][];
+            nextCursor: string | null;
+        };
+        CreateInvitationRequest: {
+            /**
+             * Format: uuid
+             * @description UUIDv7 generated by the client
+             */
+            id: string;
+            role: components["schemas"]["InvitableRole"];
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            membershipExpiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            expiresAt: string;
+            /** @description Bytes encoded as base64url without padding */
+            tokenHash: string;
+            /** @description Bytes encoded as base64url without padding */
+            keyPackage: string;
+            keyPackageScopes: components["schemas"]["InvitationScopeRef"][];
+            /** @enum {string} */
+            delivery: "link" | "qr" | "email";
+            email: string | null;
+        };
+        PublicInvitation: {
+            /**
+             * Format: uuid
+             * @description UUIDv7 generated by the client
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            familyName: string;
+            role: components["schemas"]["InvitableRole"];
+            allHouses: boolean;
+            houseIds: string[];
+            allResidents: boolean;
+            residentIds: string[];
+            membershipExpiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description RFC 3339 instant in UTC
+             */
+            expiresAt: string;
+            /** @constant */
+            status: "pending";
+            /** @description Bytes encoded as base64url without padding */
+            keyPackage: string;
+            keyPackageScopes: components["schemas"]["InvitationScopeRef"][];
+        };
+        AcceptInvitationGrant: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            scopeId: string;
+            version: number;
+            /** @description Bytes encoded as base64url without padding */
+            grantBlob: string;
+        };
+        AcceptInvitationRequest: {
+            token: string;
+            grants: components["schemas"]["AcceptInvitationGrant"][];
+        };
+        AcceptInvitationResponse: {
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            familyId: string;
+            /**
+             * Format: uuid
+             * @description UUID in canonical lowercase form
+             */
+            membershipId: string;
+            role: components["schemas"]["MemberRole"];
+        };
         RecipeIngredient: {
             name: string;
             quantity: number | null;
@@ -11361,88 +11788,6 @@ export interface components {
             title: string;
             body: string;
             url: string;
-        };
-        Publication: {
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            familyId: string;
-            /**
-             * Format: uuid
-             * @description UUID in canonical lowercase form
-             */
-            houseId: string;
-            /** @enum {string} */
-            kind: "house_page" | "rescue_sheet";
-            token: string | null;
-            revokedAt: string | null;
-            lastScannedAt: string | null;
-            scanCount: number;
-            version: number;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            updatedAt: string;
-        };
-        PublicationList: {
-            items: components["schemas"]["Publication"][];
-        };
-        CreatePublicationRequest: {
-            /** @enum {string} */
-            kind: "house_page" | "rescue_sheet";
-        };
-        PublicationReading: {
-            /**
-             * Format: date-time
-             * @description RFC 3339 instant in UTC
-             */
-            occurredAt: string;
-            /** @enum {string} */
-            kind: "house_page" | "rescue_sheet";
-            deviceLabel: ("Telefono" | "Tablet" | "Computer") | null;
-        };
-        PublicationReadingList: {
-            items: components["schemas"]["PublicationReading"][];
-        };
-        PublicHousePage: {
-            houseName: string;
-            address: string | null;
-            shutoffs: {
-                /** @enum {string} */
-                kind: "water" | "gas" | "electricity";
-                location: string;
-                instructions: string;
-            }[];
-            tradespeople: {
-                displayName: string;
-                trade: string | null;
-                phone: string | null;
-                company: string | null;
-            }[];
-            primaryContact: {
-                displayName: string;
-                phone: string | null;
-                relationship: string | null;
-            } | null;
-            mark: components["schemas"]["SheetMark"];
-        };
-        PublicRescueSheet: {
-            houseName: string;
-            residents: components["schemas"]["RescueSheetResident"][];
-            pets: components["schemas"]["RescueSheetPet"][];
-            mark: components["schemas"]["SheetMark"];
         };
         Chore: {
             /**
@@ -13528,6 +13873,373 @@ export interface operations {
             };
             /** @description Default Response */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "invitations.list": {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description UUID in canonical lowercase form */
+                familyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPage"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "invitations.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID chosen by the client; replays return the stored response for 24 hours */
+                "idempotency-key"?: string;
+            };
+            path: {
+                /** @description UUID in canonical lowercase form */
+                familyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInvitationRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "invitations.revoke": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Strong ETag of the version being changed, e.g. "3" */
+                "if-match"?: string;
+            };
+            path: {
+                /** @description UUID in canonical lowercase form */
+                familyId: string;
+                /** @description UUIDv7 generated by the client */
+                invitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "invitations.getPublic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInvitation"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "invitations.accept": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID chosen by the client; replays return the stored response for 24 hours */
+                "idempotency-key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptInvitationResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Default Response */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -280,10 +280,34 @@ describe('members and isolation', () => {
   });
 
   it('lets a parent read but not administer', async () => {
-    await admin.query(`insert into memberships (family_id, account_id, role) values ($1, $2, 'parent')`, [
-      family.id,
-      bobId,
-    ]);
+    // Parent membership arrives through an invitation (no raw SQL insert on this path).
+    const { aad, importAesKey, randomBytes, sealEnvelope, toBase64Url, utf8, uuidv7 } =
+      await import('@domusafe/crypto');
+    const { createHash } = await import('node:crypto');
+    const inviteId = uuidv7();
+    const token = toBase64Url(randomBytes(16));
+    const tokenHash = toBase64Url(createHash('sha256').update(token).digest());
+    const keyPackage = toBase64Url(
+      await sealEnvelope(await importAesKey(randomBytes(32)), utf8('{}'), aad.invitePackage(inviteId)),
+    );
+    const createdInvite = await alice.create(`/api/v1/families/${family.id}/invitations`, {
+      id: inviteId,
+      role: 'parent',
+      allHouses: true,
+      houseIds: [],
+      allResidents: true,
+      residentIds: [],
+      membershipExpiresAt: null,
+      expiresAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+      tokenHash,
+      keyPackage,
+      keyPackageScopes: [],
+      delivery: 'link',
+      email: null,
+    });
+    expect(createdInvite.statusCode).toBe(201);
+    expect((await bob.create('/api/v1/invitations/accept', { token, grants: [] })).statusCode).toBe(200);
+
     const asBob = (await bob.request('GET', `/api/v1/families/${family.id}`)).json<Family>();
     expect(asBob).toMatchObject({ role: 'parent', plan: { tier: 'advanced', watermark: false } });
     expect(

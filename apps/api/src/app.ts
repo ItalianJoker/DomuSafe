@@ -32,6 +32,8 @@ import { LiveHomeAutomationAdapter } from './modules/home-automation/live-adapte
 import { MockHomeAutomationAdapter } from './modules/home-automation/mock-adapter.js';
 import { homeAutomationRoutes } from './modules/home-automation/routes.js';
 import { createHomeAutomationService } from './modules/home-automation/service.js';
+import { invitationRoutes } from './modules/invitations/routes.js';
+import { createInvitationsService } from './modules/invitations/service.js';
 import { inventoryRoutes } from './modules/inventory/routes.js';
 import { createInventoryService } from './modules/inventory/service.js';
 import { kitchenRoutes } from './modules/kitchen/routes.js';
@@ -154,6 +156,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const news = createNewsService(db);
   const authProviders = listConfiguredAuthProviders(config.googleAuth, config.openIdAuth);
   const identity = createIdentityService(db, tenancy, config.vapidPublicKey, authProviders);
+  const invitations = createInvitationsService(db, identity);
   const auth = createAuth({
     db,
     secret: await secrets.betterAuthSecret(),
@@ -194,6 +197,9 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
           '*.wrappedVaultPrivateKey',
           '*.recoverySealedVaultKey',
           '*.grant',
+          '*.grantBlob',
+          '*.keyPackage',
+          '*.tokenHash',
         ],
         remove: true,
       },
@@ -274,6 +280,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(newsRoutes, { news });
   await app.register(tenancyRoutes, { tenancy });
   await app.register(billingRoutes, { billing });
+  await app.register(invitationRoutes, { invitations });
   await app.register(houseRoutes, { house });
   await app.register(inventoryRoutes, { inventory });
   await app.register(kitchenRoutes, { kitchen });

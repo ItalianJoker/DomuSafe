@@ -9,7 +9,7 @@
  * @returns The same path with each public token replaced.
  */
 export function redactRequestUrl(url: string): string {
-  return url.replace(/\/api\/v1\/public\/(?:house-pages|rescue-sheets)\/[^/?#]+/u, (match) =>
+  return url.replace(/\/api\/v1\/public\/(?:house-pages|rescue-sheets|invitations)\/[^/?#]+/u, (match) =>
     match.replace(/\/[^/]+$/u, '/redacted'),
   );
 }

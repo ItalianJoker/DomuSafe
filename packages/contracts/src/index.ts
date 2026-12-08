@@ -12,6 +12,7 @@ export * from './finance.js';
 export * from './home-automation.js';
 export * from './house.js';
 export * from './inventory.js';
+export * from './invitations.js';
 export * from './kitchen.js';
 export * from './news.js';
 export * from './notifications.js';

@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { boolean, char, integer, jsonb, pgTable, smallint, text, uuid } from 'drizzle-orm/pg-core';
-import { bytea, instant } from '../columns.js';
+import { bytea, citext, instant } from '../columns.js';
 import {
+  invitationDeliveryEnum,
   kioskProfileEnum,
   memberRoleEnum,
   membershipStatusEnum,
@@ -10,6 +11,12 @@ import {
   residentKindEnum,
 } from './enums.js';
 import { authUsers } from './identity.js';
+
+/** One scope version sealed inside an invitation key package. */
+export interface InvitationScopeRef {
+  readonly scopeId: string;
+  readonly version: number;
+}
 
 /** Families (tenants). */
 export const families = pgTable('families', {
@@ -136,6 +143,43 @@ export const premiumTrials = pgTable('premium_trials', {
   familyId: uuid('family_id').notNull(),
   startedAt: instant('started_at').notNull().defaultNow(),
   endsAt: instant('ends_at').notNull(),
+});
+
+/**
+ * Single-use family invitation (link / QR / email).
+ * Raw token is never stored; `token_hash` is SHA-256. `key_package` is cleared when used or revoked.
+ */
+export const invitations = pgTable('invitations', {
+  id: uuid('id').primaryKey(),
+  version: integer('version').notNull().default(1),
+  createdAt: instant('created_at').notNull().defaultNow(),
+  updatedAt: instant('updated_at').notNull().defaultNow(),
+  createdBy: uuid('created_by'),
+  updatedBy: uuid('updated_by'),
+  familyId: uuid('family_id')
+    .notNull()
+    .references(() => families.id, { onDelete: 'cascade' }),
+  role: memberRoleEnum('role').notNull(),
+  allHouses: boolean('all_houses').notNull().default(true),
+  allResidents: boolean('all_residents').notNull().default(true),
+  houseIds: uuid('house_ids')
+    .array()
+    .notNull()
+    .default(sql`'{}'::uuid[]`),
+  residentIds: uuid('resident_ids')
+    .array()
+    .notNull()
+    .default(sql`'{}'::uuid[]`),
+  membershipExpiresAt: instant('membership_expires_at'),
+  tokenHash: bytea('token_hash').notNull(),
+  keyPackage: bytea('key_package'),
+  keyPackageScopes: jsonb('key_package_scopes').$type<InvitationScopeRef[]>().notNull().default([]),
+  delivery: invitationDeliveryEnum('delivery').notNull().default('link'),
+  email: citext('email'),
+  expiresAt: instant('expires_at').notNull(),
+  usedAt: instant('used_at'),
+  usedBy: uuid('used_by'),
+  revokedAt: instant('revoked_at'),
 });
 
 /** Kiosk tablets registered by an administrator. */

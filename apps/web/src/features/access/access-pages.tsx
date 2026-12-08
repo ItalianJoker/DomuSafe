@@ -7,6 +7,7 @@ import { ThemeControl } from '@/components/shell/theme-control.js';
 import { Button } from '@/components/ui/button.js';
 import { Input } from '@/components/ui/input.js';
 import { ExternalAccessButtons } from '@/features/access/external-access.js';
+import { takeInviteResume } from '@/features/family/invite-crypto.js';
 import { authFailureText, issueText } from '@/lib/copy.js';
 import { validateSignIn, validateSignUp, type FieldIssues } from '@/lib/fields.js';
 import { meKey } from '@/lib/queries.js';
@@ -69,6 +70,11 @@ export function LoginPage() {
 
   async function enter(): Promise<void> {
     await queryClient.invalidateQueries({ queryKey: meKey });
+    const resume = takeInviteResume();
+    if (resume?.startsWith('/i/')) {
+      window.location.assign(resume);
+      return;
+    }
     await navigate({ to: '/' });
   }
 
@@ -230,6 +236,11 @@ export function SignupPage() {
         return;
       }
       await queryClient.invalidateQueries({ queryKey: meKey });
+      const resume = takeInviteResume();
+      if (resume?.startsWith('/i/')) {
+        window.location.assign(resume);
+        return;
+      }
       await navigate({ to: '/famiglia/nuova' });
     } catch {
       setError(m.network());

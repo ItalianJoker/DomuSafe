@@ -30,6 +30,8 @@ export const actorKindEnum = pgEnum('actor_kind', ['account', 'kiosk', 'integrat
 export const residentKindEnum = pgEnum('resident_kind', ['adult', 'child', 'elderly']);
 /** `kiosk_profile` enum. */
 export const kioskProfileEnum = pgEnum('kiosk_profile', ['standard', 'elderly']);
+/** How a family invitation is delivered. */
+export const invitationDeliveryEnum = pgEnum('invitation_delivery', ['link', 'qr', 'email']);
 /** Who a house manual entry is written for. */
 export const guideAudienceEnum = pgEnum('guide_audience', ['guest', 'technical']);
 /** Subject of a house manual entry. */
