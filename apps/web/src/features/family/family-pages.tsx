@@ -18,6 +18,7 @@ import { kioskPath } from '@/features/kiosk/path.js';
 import { ChoresPanel } from './chores-panel.js';
 import { FamilyForm } from './family-form.js';
 import { HandoverPanel } from './handover-panel.js';
+import { InvitationsPanel } from './invitations-panel.js';
 
 const CalendarPanel = lazy(async () => {
   const module = await import('./calendar-panel.js');
@@ -133,6 +134,8 @@ export function FamilyPage(props: { readonly me: Me; readonly familyId: string; 
   const family = useQuery(familyQuery(api, props.familyId));
   const role = props.me.families.find((item) => item.id === props.familyId)?.role;
   const canManage = role !== undefined && roleAllows(role, 'family.manage');
+  const canInviteGuests = role !== undefined && roleAllows(role, 'invitations.create_guest');
+  const canInviteMembers = role !== undefined && roleAllows(role, 'invitations.create');
   const canReadMembers = role !== undefined && roleAllows(role, 'members.read');
   const canReadCare = role !== undefined && roleAllows(role, 'care.read');
   const canWriteCare = role !== undefined && roleAllows(role, 'care.write');
@@ -337,6 +340,14 @@ export function FamilyPage(props: { readonly me: Me; readonly familyId: string; 
           </ul>
         )}
       </div>
+
+      {canInviteGuests ? (
+        <InvitationsPanel
+          familyId={props.familyId}
+          houseId={props.houseId}
+          canInviteMembers={canInviteMembers}
+        />
+      ) : null}
 
       <div>
         <h2 className="text-[13px] font-medium">

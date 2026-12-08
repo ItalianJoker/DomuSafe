@@ -75,6 +75,20 @@ export function membersQuery(api: DomusafeApi, familyId: string) {
 }
 
 /**
+ * Query of family invitations (managers).
+ *
+ * @param api - Shell API.
+ * @param familyId - Family id.
+ * @returns Options for TanStack Query.
+ */
+export function invitationsQuery(api: DomusafeApi, familyId: string) {
+  return queryOptions({
+    queryKey: ['invitations', familyId] as const,
+    queryFn: () => api.listInvitations(familyId),
+  });
+}
+
+/**
  * Query of the guest projection for one house.
  *
  * @param api - Shell API.

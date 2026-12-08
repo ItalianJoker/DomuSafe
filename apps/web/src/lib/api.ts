@@ -59,6 +59,12 @@ import {
   authProvidersSchema,
   meSchema,
   membershipPageSchema,
+  acceptInvitationRequestSchema,
+  acceptInvitationResponseSchema,
+  createInvitationRequestSchema,
+  invitationPageSchema,
+  invitationSchema,
+  publicInvitationSchema,
   newsFeedSchema,
   notificationPageSchema,
   notificationPreferenceListSchema,
@@ -122,7 +128,12 @@ import {
   type StorageUnit,
   type UpdateSavedFilterRequest,
   type AuthProviders,
+  type AcceptInvitationRequest,
+  type AcceptInvitationResponse,
+  type CreateInvitationRequest,
+  type Invitation,
   type Me,
+  type PublicInvitation,
   type PersonalBankAccount,
   type PersonalSubscription,
   type Pet,
@@ -478,6 +489,50 @@ export interface DomusafeApi {
    * @returns Every page, in order.
    */
   listMembers(familyId: string): Promise<readonly Membership[]>;
+  /**
+   * Invitations of a family.
+   *
+   * @param familyId - Family id.
+   * @returns Every page, newest first.
+   */
+  listInvitations(familyId: string): Promise<readonly Invitation[]>;
+  /**
+   * Creates a family invitation. The raw token stays in the browser.
+   *
+   * @param familyId - Family id.
+   * @param body - Create body with token hash and key package.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns Stored invitation metadata.
+   */
+  createInvitation(
+    familyId: string,
+    body: CreateInvitationRequest,
+    idempotencyKey: string,
+  ): Promise<Invitation>;
+  /**
+   * Revokes a pending invitation.
+   *
+   * @param familyId - Family id.
+   * @param invitationId - Invitation id.
+   * @param version - Version loaded in the list.
+   * @returns The revoked invitation.
+   */
+  revokeInvitation(familyId: string, invitationId: string, version: number): Promise<Invitation>;
+  /**
+   * Public invitation preview by token.
+   *
+   * @param token - Raw token from the invite path.
+   * @returns Preview and key package when still pending.
+   */
+  getPublicInvitation(token: string): Promise<PublicInvitation>;
+  /**
+   * Accepts an invitation for the signed-in account.
+   *
+   * @param body - Token and grants.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns Family, membership and role.
+   */
+  acceptInvitation(body: AcceptInvitationRequest, idempotencyKey: string): Promise<AcceptInvitationResponse>;
   /**
    * Guest projection of one house: manual entries for guests and waste rules.
    *
@@ -2277,6 +2332,50 @@ export function createApi(options: ApiOptions = {}): DomusafeApi {
         cursor = page.nextCursor ?? undefined;
       } while (cursor !== undefined);
       return items;
+    },
+    async listInvitations(familyId) {
+      const items: Invitation[] = [];
+      let cursor: string | undefined;
+      do {
+        const result = await client.GET('/api/v1/families/{familyId}/invitations', {
+          params: {
+            path: { familyId },
+            query: { limit: 200, ...(cursor === undefined ? {} : { cursor }) },
+          },
+        });
+        const page = await unwrap(invitationPageSchema, result);
+        items.push(...page.items);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor !== undefined);
+      return items;
+    },
+    async createInvitation(familyId, body, idempotencyKey) {
+      const result = await client.POST('/api/v1/families/{familyId}/invitations', {
+        params: { path: { familyId } },
+        body: createInvitationRequestSchema.parse(body),
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(invitationSchema, result);
+    },
+    async revokeInvitation(familyId, invitationId, version) {
+      const result = await client.DELETE('/api/v1/families/{familyId}/invitations/{invitationId}', {
+        params: { path: { familyId, invitationId } },
+        headers: { [HEADERS.ifMatch]: formatEtag(version) },
+      });
+      return unwrap(invitationSchema, result);
+    },
+    async getPublicInvitation(token) {
+      const result = await client.GET('/api/v1/public/invitations/{token}', {
+        params: { path: { token } },
+      });
+      return unwrap(publicInvitationSchema, result);
+    },
+    async acceptInvitation(body, idempotencyKey) {
+      const result = await client.POST('/api/v1/invitations/accept', {
+        body: acceptInvitationRequestSchema.parse(body),
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(acceptInvitationResponseSchema, result);
     },
     getGuestView(familyId, houseId) {
       return client
