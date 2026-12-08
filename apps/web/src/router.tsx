@@ -336,9 +336,7 @@ const casaRoute = createRoute({
 const personalRoute = createRoute({
   getParentRoute: () => houseRoute,
   path: '/personale',
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { readonly tab?: string; readonly resident?: string } =>
+  validateSearch: (search: Record<string, unknown>): { readonly tab?: string; readonly resident?: string } =>
     stringSearchParams(search, ['tab', 'resident']),
   component: function PersonalFrame() {
     const { me } = houseRoute.useRouteContext();
