@@ -12,8 +12,15 @@ import {
 } from '@domusafe/db';
 import type { FamilyVaultSection } from '@domusafe/contracts';
 
-/** Kinds recorded for the vault code. The code itself is never stored. */
-export type PinEvent = 'pin_set' | 'pin_failed' | 'pin_locked' | 'pin_reset' | 'recovery_used';
+/** Kinds recorded for the vault code and device lifecycle. The code itself is never stored. */
+export type PinEvent =
+  | 'pin_set'
+  | 'pin_failed'
+  | 'pin_locked'
+  | 'pin_reset'
+  | 'recovery_used'
+  | 'device_paired'
+  | 'device_revoked';
 
 /**
  * Reads the account key row.
@@ -221,6 +228,45 @@ export async function findDevice(tx: Transaction, accountId: string, deviceId: s
     .from(devices)
     .where(and(eq(devices.id, deviceId), eq(devices.accountId, accountId), isNull(devices.revokedAt)));
   return row ?? null;
+}
+
+/**
+ * Lists active devices of the account, newest first.
+ *
+ * @param tx - Transaction as the account.
+ * @param accountId - Account id.
+ * @returns Active devices without revoked rows.
+ */
+export async function listDevices(tx: Transaction, accountId: string) {
+  return tx
+    .select({
+      id: devices.id,
+      label: devices.label,
+      platform: devices.platform,
+      pairedVia: devices.pairedVia,
+      createdAt: devices.createdAt,
+      lastSeenAt: devices.lastSeenAt,
+    })
+    .from(devices)
+    .where(and(eq(devices.accountId, accountId), isNull(devices.revokedAt)))
+    .orderBy(desc(devices.createdAt), desc(devices.id));
+}
+
+/**
+ * Revokes a device: clears the wrapped account key and sets `revoked_at`.
+ *
+ * @param tx - Transaction as the account.
+ * @param accountId - Account id.
+ * @param deviceId - Device id.
+ * @returns `true` when a row was updated.
+ */
+export async function revokeDevice(tx: Transaction, accountId: string, deviceId: string): Promise<boolean> {
+  const rows = await tx
+    .update(devices)
+    .set({ wrappedAccountKey: null, revokedAt: new Date() })
+    .where(and(eq(devices.id, deviceId), eq(devices.accountId, accountId), isNull(devices.revokedAt)))
+    .returning({ id: devices.id });
+  return rows.length > 0;
 }
 
 /**

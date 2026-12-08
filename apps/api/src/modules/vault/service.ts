@@ -1,11 +1,17 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { hash, verify } from '@node-rs/argon2';
 import {
   encodeCursor,
   type AccountKeysResponse,
   type CreateVaultItemRequest,
   type Device,
+  type DeviceList,
+  type PairingChannel,
+  type PairingChannelQuery,
   type PutAccountKeysRequest,
+  type PutPairingJoinerRequest,
+  type PutPairingTransferRequest,
   type PutVaultScopeRequest,
   type RecoveryMaterial,
   type RegisterDeviceRequest,
@@ -42,6 +48,21 @@ const UNLOCK_GAP_SECONDS = 2;
 const UNLOCK_HOUR_LIMIT = 10;
 /** Recovery checks allowed in one hour. */
 const RECOVERY_HOUR_LIMIT = 5;
+/** Pairing channels live five minutes in Valkey (phase 2 §8.9 / phase 3 §11). */
+const PAIRING_CHANNEL_SECONDS = 300;
+/** Pairing channel creations allowed in one hour (phase 3 §10). */
+const PAIRING_HOUR_LIMIT = 10;
+/** How often a long-poll re-reads the channel while holding. */
+const PAIRING_POLL_MS = 250;
+
+/** Durable shape of a pairing channel stored in Valkey. */
+interface StoredPairingChannel {
+  readonly accountId: string;
+  readonly expiresAt: string;
+  state: PairingChannel['state'];
+  joiner: PairingChannel['joiner'];
+  transfer: string | null;
+}
 
 /** Argon2id parameters for the server-side hash of the code verifier (phase 2 §8.17). */
 const SERVER_PIN_HASH = { memoryCost: 65_536, timeCost: 3, parallelism: 4 } as const;
@@ -345,6 +366,28 @@ export function createVaultService(db: Database, store: KeyValueStore, secrets: 
     },
 
     /**
+     * Lists active devices of the account without wrapped keys.
+     *
+     * @param account - Authenticated account.
+     * @returns Devices newest first.
+     */
+    async listDevices(account: AuthenticatedAccount): Promise<DeviceList> {
+      const rows = await withContext(db, accountContext(account.id), (tx) =>
+        repo.listDevices(tx, account.id),
+      );
+      return {
+        items: rows.map((row) => ({
+          id: row.id,
+          label: row.label,
+          platform: row.platform,
+          pairedVia: row.pairedVia,
+          createdAt: row.createdAt.toISOString(),
+          lastSeenAt: row.lastSeenAt === null ? null : row.lastSeenAt.toISOString(),
+        })),
+      };
+    },
+
+    /**
      * Returns the wrapped account key of one device.
      *
      * @param account - Authenticated account.
@@ -369,6 +412,170 @@ export function createVaultService(db: Database, store: KeyValueStore, secrets: 
         wrappedAccountKey: toBase64Url(row.wrappedAccountKey),
         pairedVia: row.pairedVia,
       };
+    },
+
+    /**
+     * Revokes a paired device and drops its wrapped account key.
+     *
+     * Preconditions: recent reauthentication (enforced by the route).
+     * Postconditions: the device can no longer unwrap the account key.
+     *
+     * @param account - Authenticated account.
+     * @param deviceId - Device id.
+     * @param ip - Client address for the security event.
+     * @throws ProblemError `not_found` when the device is missing or already revoked.
+     */
+    async revokeDevice(account: AuthenticatedAccount, deviceId: string, ip: string | null): Promise<void> {
+      const revoked = await withContext(db, accountContext(account.id), async (tx) => {
+        const ok = await repo.revokeDevice(tx, account.id, deviceId);
+        if (ok) {
+          await repo.recordPinEvent(tx, account.id, 'device_revoked', ip);
+        }
+        return ok;
+      });
+      if (!revoked) {
+        throw new ProblemError('not_found');
+      }
+    },
+
+    /**
+     * Creates a five-minute pairing channel in Valkey (phase 2 §8.9).
+     *
+     * Preconditions: recent reauthentication (enforced by the route).
+     * Postconditions: a channel id is reserved; the QR secret and ephemeral keys stay in the browser.
+     *
+     * @param account - Authenticated account.
+     * @returns The new channel in `waiting_joiner`.
+     * @throws ProblemError `rate_limited` after ten creations in one hour.
+     */
+    async createPairingChannel(account: AuthenticatedAccount): Promise<PairingChannel> {
+      const count = await store.increment(`pairing-hour:${account.id}`, 3600);
+      if (count > PAIRING_HOUR_LIMIT) {
+        throw new ProblemError('rate_limited', { retryAfterSeconds: 3600 });
+      }
+      const id = randomUUID();
+      const expiresAt = new Date(Date.now() + PAIRING_CHANNEL_SECONDS * 1000).toISOString();
+      const stored: StoredPairingChannel = {
+        accountId: account.id,
+        expiresAt,
+        state: 'waiting_joiner',
+        joiner: null,
+        transfer: null,
+      };
+      await store.set(pairingKey(id), JSON.stringify(stored), PAIRING_CHANNEL_SECONDS);
+      return viewPairingChannel(id, stored);
+    },
+
+    /**
+     * Returns a pairing channel, optionally holding until the state changes (long-poll).
+     *
+     * @param account - Authenticated account.
+     * @param channelId - Channel id.
+     * @param query - Optional hold of up to 25 seconds.
+     * @returns The channel.
+     * @throws ProblemError `gone` when expired, cancelled or unknown; `not_found` when owned by another account.
+     */
+    async getPairingChannel(
+      account: AuthenticatedAccount,
+      channelId: string,
+      query: PairingChannelQuery,
+    ): Promise<PairingChannel> {
+      const first = await loadPairingChannel(store, account.id, channelId);
+      const holdMs = query.holdSeconds * 1000;
+      if (holdMs <= 0) {
+        return viewPairingChannel(channelId, first);
+      }
+      const started = Date.now();
+      const baseline = snapshotPairing(first);
+      while (Date.now() - started < holdMs) {
+        await delay(PAIRING_POLL_MS);
+        const current = await loadPairingChannel(store, account.id, channelId);
+        if (snapshotPairing(current) !== baseline) {
+          return viewPairingChannel(channelId, current);
+        }
+      }
+      return viewPairingChannel(channelId, await loadPairingChannel(store, account.id, channelId));
+    },
+
+    /**
+     * Publishes the new device's ephemeral public key on the channel.
+     *
+     * Preconditions: channel is `waiting_joiner` and belongs to the account.
+     * Postconditions: state becomes `waiting_confirmation`.
+     *
+     * @param account - Authenticated account (the new device, same account).
+     * @param channelId - Channel id.
+     * @param body - Joiner public key and device metadata.
+     * @returns The updated channel.
+     */
+    async putPairingJoiner(
+      account: AuthenticatedAccount,
+      channelId: string,
+      body: PutPairingJoinerRequest,
+    ): Promise<PairingChannel> {
+      const stored = await loadPairingChannel(store, account.id, channelId);
+      if (stored.state !== 'waiting_joiner' || stored.joiner !== null) {
+        throw new ProblemError('domain_rule_violated', {
+          detail: 'The pairing channel is not waiting for a joiner',
+        });
+      }
+      publicKey(body.devicePublicKey, 'devicePublicKey');
+      const next: StoredPairingChannel = {
+        ...stored,
+        state: 'waiting_confirmation',
+        joiner: {
+          devicePublicKey: body.devicePublicKey,
+          deviceId: body.deviceId,
+          label: body.label,
+          platform: body.platform,
+        },
+      };
+      await persistPairingChannel(store, channelId, next);
+      return viewPairingChannel(channelId, next);
+    },
+
+    /**
+     * Stores the sealed account-key transfer from the already-paired device.
+     *
+     * Preconditions: channel is `waiting_confirmation` with a joiner; `transfer` is a DS-ENV blob.
+     * Postconditions: state becomes `transferred`; the server never opens the envelope.
+     *
+     * @param account - Authenticated account (the existing device).
+     * @param channelId - Channel id.
+     * @param body - Sealed account key.
+     * @returns The updated channel.
+     */
+    async putPairingTransfer(
+      account: AuthenticatedAccount,
+      channelId: string,
+      body: PutPairingTransferRequest,
+    ): Promise<PairingChannel> {
+      const stored = await loadPairingChannel(store, account.id, channelId);
+      if (stored.state !== 'waiting_confirmation' || stored.joiner === null || stored.transfer !== null) {
+        throw new ProblemError('domain_rule_violated', {
+          detail: 'The pairing channel is not waiting for a transfer',
+        });
+      }
+      envelopeBytes(body.transfer, 'transfer', 29);
+      const next: StoredPairingChannel = {
+        ...stored,
+        state: 'transferred',
+        transfer: body.transfer,
+      };
+      await persistPairingChannel(store, channelId, next);
+      return viewPairingChannel(channelId, next);
+    },
+
+    /**
+     * Cancels a pairing channel.
+     *
+     * @param account - Authenticated account.
+     * @param channelId - Channel id.
+     * @throws ProblemError `gone` when the channel is already absent.
+     */
+    async deletePairingChannel(account: AuthenticatedAccount, channelId: string): Promise<void> {
+      await loadPairingChannel(store, account.id, channelId);
+      await store.delete(pairingKey(channelId));
     },
 
     /**
@@ -915,6 +1122,62 @@ export function createVaultService(db: Database, store: KeyValueStore, secrets: 
 
 /** Vault service. */
 export type VaultService = ReturnType<typeof createVaultService>;
+
+function pairingKey(channelId: string): string {
+  return `pairing-channel:${channelId}`;
+}
+
+function viewPairingChannel(id: string, stored: StoredPairingChannel): PairingChannel {
+  return {
+    id,
+    expiresAt: stored.expiresAt,
+    state: stored.state,
+    joiner: stored.joiner,
+    transfer: stored.transfer,
+  };
+}
+
+function snapshotPairing(stored: StoredPairingChannel): string {
+  return `${stored.state}:${stored.joiner?.deviceId ?? ''}:${stored.transfer === null ? '0' : '1'}`;
+}
+
+function remainingTtlSeconds(expiresAt: string): number {
+  return Math.max(1, Math.ceil((Date.parse(expiresAt) - Date.now()) / 1000));
+}
+
+async function loadPairingChannel(
+  store: KeyValueStore,
+  accountId: string,
+  channelId: string,
+): Promise<StoredPairingChannel> {
+  const raw = await store.get(pairingKey(channelId));
+  if (raw === null) {
+    throw new ProblemError('gone');
+  }
+  let stored: StoredPairingChannel;
+  try {
+    stored = JSON.parse(raw) as StoredPairingChannel;
+  } catch {
+    await store.delete(pairingKey(channelId));
+    throw new ProblemError('gone');
+  }
+  if (Date.parse(stored.expiresAt) <= Date.now()) {
+    await store.delete(pairingKey(channelId));
+    throw new ProblemError('gone');
+  }
+  if (stored.accountId !== accountId) {
+    throw new ProblemError('not_found');
+  }
+  return stored;
+}
+
+async function persistPairingChannel(
+  store: KeyValueStore,
+  channelId: string,
+  stored: StoredPairingChannel,
+): Promise<void> {
+  await store.set(pairingKey(channelId), JSON.stringify(stored), remainingTtlSeconds(stored.expiresAt));
+}
 
 function invalid(path: string, message: string): ProblemError {
   return new ProblemError('validation_failed', {

@@ -2,6 +2,9 @@ import {
   HEADERS,
   PROBLEM_TITLES,
   accountSessionListSchema,
+  deviceListSchema,
+  deviceSchema,
+  pairingChannelSchema,
   billingStatusSchema,
   familyBrandingResponseSchema,
   familyListSchema,
@@ -120,6 +123,12 @@ import {
   type CreateUtilityTemplateRequest,
   type CreateWasteCollectionRequest,
   type AccountSessionList,
+  type Device,
+  type DeviceList,
+  type PairingChannel,
+  type PutPairingJoinerRequest,
+  type PutPairingTransferRequest,
+  type RegisterDeviceRequest,
   type BillingStatus,
   type CreateOwnershipTransferRequest,
   type Family,
@@ -396,6 +405,80 @@ export interface DomusafeApi {
    * @returns Freshness deadline.
    */
   reauthenticate(body: ReauthenticateRequest): Promise<ReauthenticateResponse>;
+  /**
+   * Paired devices of the signed-in account (without wrapped keys).
+   *
+   * @returns Devices newest first.
+   */
+  listDevices(): Promise<DeviceList>;
+  /**
+   * Revokes a paired device after recent reauthentication.
+   *
+   * @param deviceId - Device id.
+   */
+  revokeDevice(deviceId: string): Promise<void>;
+  /**
+   * Registers this browser's wrapped account key.
+   *
+   * @param body - Device id and wrapped key.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The stored device.
+   */
+  registerDevice(body: RegisterDeviceRequest, idempotencyKey: string): Promise<Device>;
+  /**
+   * Wrapped account key of one device.
+   *
+   * @param deviceId - Device id.
+   * @returns The device including the wrapped key.
+   */
+  getDevice(deviceId: string): Promise<Device>;
+  /**
+   * Creates a five-minute pairing channel (requires recent reauthentication).
+   *
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The new channel.
+   */
+  createPairingChannel(idempotencyKey: string): Promise<PairingChannel>;
+  /**
+   * Reads a pairing channel, optionally holding until the state changes.
+   *
+   * @param channelId - Channel id.
+   * @param holdSeconds - Long-poll hold from 0 to 25.
+   * @returns The channel.
+   */
+  getPairingChannel(channelId: string, holdSeconds?: number): Promise<PairingChannel>;
+  /**
+   * Publishes the new device on a pairing channel.
+   *
+   * @param channelId - Channel id.
+   * @param body - Joiner public key and metadata.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The updated channel.
+   */
+  putPairingJoiner(
+    channelId: string,
+    body: PutPairingJoinerRequest,
+    idempotencyKey: string,
+  ): Promise<PairingChannel>;
+  /**
+   * Publishes the sealed account-key transfer on a pairing channel.
+   *
+   * @param channelId - Channel id.
+   * @param body - Sealed transfer.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The updated channel.
+   */
+  putPairingTransfer(
+    channelId: string,
+    body: PutPairingTransferRequest,
+    idempotencyKey: string,
+  ): Promise<PairingChannel>;
+  /**
+   * Cancels a pairing channel.
+   *
+   * @param channelId - Channel id.
+   */
+  deletePairingChannel(channelId: string): Promise<void>;
   /**
    * Ownership transfers of a family.
    *
@@ -2345,6 +2428,63 @@ export function createApi(options: ApiOptions = {}): DomusafeApi {
         body: body.password === undefined ? {} : { password: body.password },
       });
       return unwrap(reauthenticateResponseSchema, result);
+    },
+    async listDevices() {
+      const result = await client.GET('/api/v1/me/devices');
+      return unwrap(deviceListSchema, result);
+    },
+    async revokeDevice(deviceId) {
+      const result = await client.DELETE('/api/v1/me/devices/{deviceId}', {
+        params: { path: { deviceId } },
+      });
+      ensureOk(result);
+    },
+    async registerDevice(body, idempotencyKey) {
+      const result = await client.POST('/api/v1/me/devices', {
+        body,
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(deviceSchema, result);
+    },
+    async getDevice(deviceId) {
+      const result = await client.GET('/api/v1/me/devices/{deviceId}', {
+        params: { path: { deviceId } },
+      });
+      return unwrap(deviceSchema, result);
+    },
+    async createPairingChannel(idempotencyKey) {
+      const result = await client.POST('/api/v1/me/pairing-channels', {
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(pairingChannelSchema, result);
+    },
+    async getPairingChannel(channelId, holdSeconds = 0) {
+      const result = await client.GET('/api/v1/me/pairing-channels/{channelId}', {
+        params: { path: { channelId }, query: { holdSeconds } },
+      });
+      return unwrap(pairingChannelSchema, result);
+    },
+    async putPairingJoiner(channelId, body, idempotencyKey) {
+      const result = await client.PUT('/api/v1/me/pairing-channels/{channelId}/joiner', {
+        params: { path: { channelId } },
+        body,
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(pairingChannelSchema, result);
+    },
+    async putPairingTransfer(channelId, body, idempotencyKey) {
+      const result = await client.PUT('/api/v1/me/pairing-channels/{channelId}/transfer', {
+        params: { path: { channelId } },
+        body,
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(pairingChannelSchema, result);
+    },
+    async deletePairingChannel(channelId) {
+      const result = await client.DELETE('/api/v1/me/pairing-channels/{channelId}', {
+        params: { path: { channelId } },
+      });
+      ensureOk(result);
     },
     async listOwnershipTransfers(familyId) {
       const result = await client.GET('/api/v1/families/{familyId}/ownership-transfers', {

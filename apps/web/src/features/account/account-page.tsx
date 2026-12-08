@@ -49,14 +49,18 @@ const SecurityPanel = lazy(() =>
   import('@/features/account/security-panel.js').then((mod) => ({ default: mod.SecurityPanel })),
 );
 
+const DevicesPanel = lazy(() =>
+  import('@/features/account/devices-panel.js').then((mod) => ({ default: mod.DevicesPanel })),
+);
+
 /**
- * Account section: name, language, theme, security, plan and trial, external access, browser deadline
- * alerts, family backup export, host mark and sign-out.
+ * Account section: name, language, theme, security, devices, plan and trial, external access, browser
+ * deadline alerts, family backup export, host mark and sign-out.
  *
  * Preconditions: `me` is the signed-in account and `familyId` is one of their families.
  * Postconditions: theme is saved on the account and painted immediately; sign-out clears the cache.
- * Security, plan, host mark, backup, browser alerts and external access load lazily so the shell gzip
- * budget stays intact.
+ * Security, devices, plan, host mark, backup, browser alerts and external access load lazily so the
+ * shell gzip budget stays intact.
  *
  * @param props - Current account and the open family.
  * @returns The section.
@@ -160,6 +164,9 @@ export function AccountPage(props: { readonly me: Me; readonly familyId: string 
       <ThemeControl value={props.me.theme} onChange={(theme) => void saveTheme(theme)} />
       <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
         <SecurityPanel me={props.me} />
+      </Suspense>
+      <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
+        <DevicesPanel me={props.me} />
       </Suspense>
       <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
         <PlanPanel me={props.me} familyId={props.familyId} />
