@@ -3,9 +3,12 @@ import {
   type MemberRole,
   type CreateFamilyRequest,
   type CreateHouseRequest,
+  type CreateOwnershipTransferRequest,
   type Family,
   type House,
   type Membership,
+  type OwnershipTransfer,
+  type OwnershipTransferList,
   type UpdateFamilyRequest,
   type UpdateHouseRequest,
   type UpdateMembershipRequest,
@@ -115,6 +118,38 @@ function memberView(row: repo.MemberRow, ownerAccountId: string): Membership {
     version: m.version,
     createdAt: m.createdAt.toISOString(),
   };
+}
+
+function ownershipTransferView(row: repo.OwnershipTransferRow): OwnershipTransfer {
+  const t = row.transfer;
+  return {
+    id: t.id,
+    familyId: t.familyId,
+    fromAccountId: t.fromAccountId,
+    toAccountId: t.toAccountId,
+    fromDisplayName: row.fromDisplayName,
+    toDisplayName: row.toDisplayName,
+    status: t.status,
+    expiresAt: t.expiresAt.toISOString(),
+    decidedAt: t.decidedAt?.toISOString() ?? null,
+    createdAt: t.createdAt.toISOString(),
+  };
+}
+
+/**
+ * Password accounts must have two-step verification; external-only accounts delegate it to the provider.
+ *
+ * @param tx - Open transaction.
+ * @param accountId - Account id.
+ */
+async function assertAccountMayHoldOwnership(tx: Transaction, accountId: string): Promise<void> {
+  const hasPassword = await repo.accountHasPasswordCredential(tx, accountId);
+  if (!hasPassword) {
+    return;
+  }
+  if (!(await repo.accountHasTwoFactor(tx, accountId))) {
+    throw new ProblemError('two_factor_setup_required');
+  }
 }
 
 function rethrowDatabaseError(error: unknown): never {
@@ -734,6 +769,206 @@ export function createTenancyService(db: Database, now: () => Date = () => new D
             outcome: 'success',
             metadata: { scopesToRotate: rotated },
           });
+        }),
+      );
+    },
+
+    /**
+     * Lists ownership transfers of the family (newest first).
+     *
+     * @param tenant - Resolved tenant (any member who can read the family).
+     * @returns Transfers with display names.
+     */
+    async listOwnershipTransfers(tenant: TenantContext): Promise<OwnershipTransferList> {
+      return guarded(async () => {
+        const rows = await withContext(
+          db,
+          { principal: account(tenant.accountId), familyId: tenant.familyId },
+          (tx) => repo.listOwnershipTransfers(tx, tenant.familyId),
+        );
+        const now = Date.now();
+        return {
+          items: rows.map((row) =>
+            ownershipTransferView(
+              row.transfer.expiresAt.getTime() < now && row.transfer.status === 'pending'
+                ? { ...row, transfer: { ...row.transfer, status: 'expired' as const } }
+                : row,
+            ),
+          ),
+        };
+      });
+    },
+
+    /**
+     * Starts an ownership transfer to an existing administrator (phase 3 §6.3).
+     *
+     * Preconditions: caller is the owner with recent reauthentication and two-step verification;
+     * the recipient is an active administrator with two-step verification (or external sign-in only).
+     * Postconditions: one pending transfer for the family, expires in seven days.
+     *
+     * @param tenant - Resolved owner tenant.
+     * @param body - Destination account id.
+     * @returns The pending transfer.
+     */
+    async createOwnershipTransfer(
+      tenant: TenantContext,
+      body: CreateOwnershipTransferRequest,
+    ): Promise<OwnershipTransfer> {
+      return guarded(async () =>
+        withContext(db, { principal: account(tenant.accountId), familyId: tenant.familyId }, async (tx) => {
+          const family = await repo.findFamily(tx, tenant.familyId);
+          if (family === null) {
+            throw new ProblemError('not_found');
+          }
+          if (family.ownerAccountId !== tenant.accountId) {
+            throw new ProblemError('forbidden');
+          }
+          if (body.toAccountId === tenant.accountId) {
+            throw new ProblemError('domain_rule_violated', {
+              detail: 'Choose another administrator as the new owner',
+            });
+          }
+          const pending = await repo.findPendingOwnershipTransfer(tx, tenant.familyId);
+          if (pending !== null) {
+            if (pending.transfer.expiresAt.getTime() > Date.now()) {
+              throw new ProblemError('duplicate');
+            }
+            await repo.updateOwnershipTransfer(
+              tx,
+              { familyId: tenant.familyId, transferId: pending.transfer.id },
+              { status: 'expired', decidedAt: new Date() },
+            );
+          }
+          const recipient = await repo.findMemberByAccount(tx, tenant.familyId, body.toAccountId);
+          if (recipient?.membership.role !== 'admin') {
+            throw new ProblemError('domain_rule_violated', {
+              detail: 'The new owner must already be an administrator of this family',
+            });
+          }
+          await assertAccountMayHoldOwnership(tx, tenant.accountId);
+          await assertAccountMayHoldOwnership(tx, body.toAccountId);
+          const created = await repo.insertOwnershipTransfer(tx, {
+            familyId: tenant.familyId,
+            fromAccountId: tenant.accountId,
+            toAccountId: body.toAccountId,
+            createdBy: tenant.accountId,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          });
+          await recordAudit(tx, {
+            familyId: tenant.familyId,
+            actor: { kind: 'account', id: tenant.accountId },
+            action: 'tenancy.ownership_transfer.created',
+            resourceType: 'ownership_transfers',
+            resourceId: created.transfer.id,
+            outcome: 'success',
+            metadata: { toAccountId: body.toAccountId },
+          });
+          return ownershipTransferView(created);
+        }),
+      );
+    },
+
+    /**
+     * Accepts a pending ownership transfer as the destination administrator.
+     *
+     * Preconditions: caller is `toAccountId`, recent reauthentication, two-step verification (or
+     * external sign-in only); transfer is pending and not expired.
+     * Postconditions: `families.owner_account_id` moves to the caller; status becomes `accepted`.
+     *
+     * @param tenant - Resolved tenant of the recipient.
+     * @param transferId - Transfer id.
+     * @returns The accepted transfer.
+     */
+    async acceptOwnershipTransfer(tenant: TenantContext, transferId: string): Promise<OwnershipTransfer> {
+      return guarded(async () =>
+        withContext(db, { principal: account(tenant.accountId), familyId: tenant.familyId }, async (tx) => {
+          const current = await repo.findOwnershipTransfer(tx, tenant.familyId, transferId);
+          if (current === null) {
+            throw new ProblemError('not_found');
+          }
+          if (current.transfer.toAccountId !== tenant.accountId) {
+            throw new ProblemError('forbidden');
+          }
+          if (current.transfer.status !== 'pending') {
+            throw new ProblemError('gone');
+          }
+          if (current.transfer.expiresAt.getTime() <= Date.now()) {
+            await repo.updateOwnershipTransfer(
+              tx,
+              { familyId: tenant.familyId, transferId },
+              { status: 'expired', decidedAt: new Date() },
+            );
+            throw new ProblemError('gone');
+          }
+          await assertAccountMayHoldOwnership(tx, current.transfer.fromAccountId);
+          await assertAccountMayHoldOwnership(tx, tenant.accountId);
+          const decidedAt = new Date();
+          const updated = await repo.updateOwnershipTransfer(
+            tx,
+            { familyId: tenant.familyId, transferId },
+            { status: 'accepted', decidedAt },
+          );
+          if (updated === null) {
+            throw new ProblemError('gone');
+          }
+          const family = await repo.transferFamilyOwner(tx, tenant.familyId, tenant.accountId);
+          if (family === null) {
+            throw new ProblemError('not_found');
+          }
+          await recordAudit(tx, {
+            familyId: tenant.familyId,
+            actor: { kind: 'account', id: tenant.accountId },
+            action: 'tenancy.ownership_transfer.accepted',
+            resourceType: 'ownership_transfers',
+            resourceId: transferId,
+            outcome: 'success',
+            metadata: { fromAccountId: current.transfer.fromAccountId },
+          });
+          return ownershipTransferView(updated);
+        }),
+      );
+    },
+
+    /**
+     * Cancels a pending ownership transfer (owner or recipient).
+     *
+     * @param tenant - Resolved tenant.
+     * @param transferId - Transfer id.
+     * @returns The cancelled transfer.
+     */
+    async cancelOwnershipTransfer(tenant: TenantContext, transferId: string): Promise<OwnershipTransfer> {
+      return guarded(async () =>
+        withContext(db, { principal: account(tenant.accountId), familyId: tenant.familyId }, async (tx) => {
+          const current = await repo.findOwnershipTransfer(tx, tenant.familyId, transferId);
+          if (current === null) {
+            throw new ProblemError('not_found');
+          }
+          const isParty =
+            current.transfer.fromAccountId === tenant.accountId ||
+            current.transfer.toAccountId === tenant.accountId;
+          if (!isParty) {
+            throw new ProblemError('forbidden');
+          }
+          if (current.transfer.status !== 'pending') {
+            throw new ProblemError('gone');
+          }
+          const updated = await repo.updateOwnershipTransfer(
+            tx,
+            { familyId: tenant.familyId, transferId },
+            { status: 'cancelled', decidedAt: new Date() },
+          );
+          if (updated === null) {
+            throw new ProblemError('gone');
+          }
+          await recordAudit(tx, {
+            familyId: tenant.familyId,
+            actor: { kind: 'account', id: tenant.accountId },
+            action: 'tenancy.ownership_transfer.cancelled',
+            resourceType: 'ownership_transfers',
+            resourceId: transferId,
+            outcome: 'success',
+          });
+          return ownershipTransferView(updated);
         }),
       );
     },

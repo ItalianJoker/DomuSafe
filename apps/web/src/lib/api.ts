@@ -1,11 +1,15 @@
 import {
   HEADERS,
   PROBLEM_TITLES,
+  accountSessionListSchema,
   billingStatusSchema,
   familyBrandingResponseSchema,
   familyListSchema,
   familySchema,
   formatEtag,
+  ownershipTransferListSchema,
+  ownershipTransferSchema,
+  reauthenticateResponseSchema,
   startTrialResponseSchema,
   contactPageSchema,
   contactSchema,
@@ -113,9 +117,15 @@ import {
   type CreateUtilityRequest,
   type CreateUtilityTemplateRequest,
   type CreateWasteCollectionRequest,
+  type AccountSessionList,
   type BillingStatus,
+  type CreateOwnershipTransferRequest,
   type Family,
   type FamilyBranding,
+  type OwnershipTransfer,
+  type OwnershipTransferList,
+  type ReauthenticateRequest,
+  type ReauthenticateResponse,
   type StartTrialResponse,
   type GuideEntry,
   type GuestView,
@@ -358,6 +368,75 @@ export interface DomusafeApi {
    * @returns The updated profile.
    */
   updateProfile(patch: UpdateProfileRequest): Promise<Me>;
+  /**
+   * Active Better Auth sessions of the signed-in account.
+   *
+   * @returns Sessions without tokens; `current` marks this browser.
+   */
+  listSessions(): Promise<AccountSessionList>;
+  /**
+   * Revokes one session by id.
+   *
+   * @param sessionId - Session id.
+   */
+  revokeSession(sessionId: string): Promise<void>;
+  /**
+   * Revokes every other session, keeping the current one.
+   */
+  revokeOtherSessions(): Promise<void>;
+  /**
+   * Confirms identity and opens a five-minute sensitive-action window.
+   *
+   * @param body - Password when the account has a credential.
+   * @returns Freshness deadline.
+   */
+  reauthenticate(body: ReauthenticateRequest): Promise<ReauthenticateResponse>;
+  /**
+   * Ownership transfers of a family.
+   *
+   * @param familyId - Family id.
+   * @returns Transfers newest first.
+   */
+  listOwnershipTransfers(familyId: string): Promise<OwnershipTransferList>;
+  /**
+   * Starts transferring family ownership to another administrator.
+   *
+   * @param familyId - Family id.
+   * @param body - Destination account.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The pending transfer.
+   */
+  createOwnershipTransfer(
+    familyId: string,
+    body: CreateOwnershipTransferRequest,
+    idempotencyKey: string,
+  ): Promise<OwnershipTransfer>;
+  /**
+   * Accepts a pending ownership transfer as the destination administrator.
+   *
+   * @param familyId - Family id.
+   * @param transferId - Transfer id.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The accepted transfer.
+   */
+  acceptOwnershipTransfer(
+    familyId: string,
+    transferId: string,
+    idempotencyKey: string,
+  ): Promise<OwnershipTransfer>;
+  /**
+   * Cancels a pending ownership transfer.
+   *
+   * @param familyId - Family id.
+   * @param transferId - Transfer id.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The cancelled transfer.
+   */
+  cancelOwnershipTransfer(
+    familyId: string,
+    transferId: string,
+    idempotencyKey: string,
+  ): Promise<OwnershipTransfer>;
   /**
    * Family-visible product news for the current account.
    *
@@ -2200,6 +2279,60 @@ export function createApi(options: ApiOptions = {}): DomusafeApi {
         body: patch as components['schemas']['UpdateProfileRequestInput'],
       });
       return unwrap(meSchema, result);
+    },
+    async listSessions() {
+      const result = await client.GET('/api/v1/me/sessions');
+      return unwrap(accountSessionListSchema, result);
+    },
+    async revokeSession(sessionId) {
+      const result = await client.DELETE('/api/v1/me/sessions/{sessionId}', {
+        params: { path: { sessionId } },
+      });
+      ensureOk(result);
+    },
+    async revokeOtherSessions() {
+      const result = await client.DELETE('/api/v1/me/sessions');
+      ensureOk(result);
+    },
+    async reauthenticate(body) {
+      const result = await client.POST('/api/v1/me/reauthenticate', {
+        body: body.password === undefined ? {} : { password: body.password },
+      });
+      return unwrap(reauthenticateResponseSchema, result);
+    },
+    async listOwnershipTransfers(familyId) {
+      const result = await client.GET('/api/v1/families/{familyId}/ownership-transfers', {
+        params: { path: { familyId } },
+      });
+      return unwrap(ownershipTransferListSchema, result);
+    },
+    async createOwnershipTransfer(familyId, body, idempotencyKey) {
+      const result = await client.POST('/api/v1/families/{familyId}/ownership-transfers', {
+        params: { path: { familyId } },
+        body,
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(ownershipTransferSchema, result);
+    },
+    async acceptOwnershipTransfer(familyId, transferId, idempotencyKey) {
+      const result = await client.POST(
+        '/api/v1/families/{familyId}/ownership-transfers/{transferId}/accept',
+        {
+          params: { path: { familyId, transferId } },
+          headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+        },
+      );
+      return unwrap(ownershipTransferSchema, result);
+    },
+    async cancelOwnershipTransfer(familyId, transferId, idempotencyKey) {
+      const result = await client.POST(
+        '/api/v1/families/{familyId}/ownership-transfers/{transferId}/cancel',
+        {
+          params: { path: { familyId, transferId } },
+          headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+        },
+      );
+      return unwrap(ownershipTransferSchema, result);
     },
     async listNews(query = {}) {
       const result = await client.GET('/api/v1/news', {

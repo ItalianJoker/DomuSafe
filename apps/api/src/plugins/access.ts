@@ -48,6 +48,11 @@ export const accessPlugin = fp<AccessOptions>(
         sessionId: session.session.id,
       };
       if (access !== 'family') {
+        if (config.requiresReauth === true) {
+          if (!(await identity.isSessionFresh(request.account.sessionId))) {
+            throw new ProblemError('reauthentication_required');
+          }
+        }
         return;
       }
       const permission = config.permission;
@@ -79,6 +84,11 @@ export const accessPlugin = fp<AccessOptions>(
       const feature = config.planFeature;
       if (feature !== undefined && !hasFeature(resolved.plan.tier, feature)) {
         throw new ProblemError('plan_required', { requiredPlan: minimumPlanFor(feature) });
+      }
+      if (config.requiresReauth === true) {
+        if (!(await identity.isSessionFresh(request.account.sessionId))) {
+          throw new ProblemError('reauthentication_required');
+        }
       }
       request.tenant = { ...resolved, scope: decision.scope };
     });

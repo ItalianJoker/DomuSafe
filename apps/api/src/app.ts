@@ -155,7 +155,11 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   });
   const news = createNewsService(db);
   const authProviders = listConfiguredAuthProviders(config.googleAuth, config.openIdAuth);
-  const identity = createIdentityService(db, tenancy, config.vapidPublicKey, authProviders);
+  const identity = createIdentityService(db, tenancy, config.vapidPublicKey, authProviders, {
+    onSessionRevoked: (sessionId) => {
+      hub.revokeSession(sessionId);
+    },
+  });
   const invitations = createInvitationsService(db, identity);
   const auth = createAuth({
     db,

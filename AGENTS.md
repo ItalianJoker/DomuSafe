@@ -53,6 +53,7 @@ pnpm verify
 | Bollette e modelli di pagamento (lettura testo/foto)       | `packages/db/migrations/0027_utility_bills_templates.sql`, `apps/web/src/features/casa/bill-assist-panel.tsx`                            |
 | Foto stanza giorno/sera/luci spente                        | `packages/db/migrations/0028_room_photos.sql`, `apps/web/src/features/casa/room-photos-gallery.tsx`                                      |
 | Inviti famiglia (link/QR, accettazione)                    | `packages/db/migrations/0029_invitations.sql`, `apps/api/src/modules/invitations/`, `apps/web/src/features/family/invitations-panel.tsx` |
+| Trasferimento proprietà famiglia                           | `packages/db/migrations/0030_ownership_transfers.sql`, `apps/api/src/modules/tenancy/`, Account/Famiglia UI                              |
 | Coordinamento assistenza (diario, Chi sono, consegne)      | `packages/db/migrations/0016_care.sql`                                                                                                   |
 | Faccende, punti, serie e ricompense                        | `packages/db/migrations/0017_chores_rewards.sql`                                                                                         |
 | Cucina (ricette, import URL, negozi, liste spesa)          | `packages/db/migrations/0018_kitchen.sql`                                                                                                |
