@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type SubmitEvent } from 'react';
-import type { GuideEntry, WasteCollection } from '@domusafe/contracts';
+import type { GuideEntry, Shutoff, WasteCollection } from '@domusafe/contracts';
 import { WASTE_FRACTIONS } from '@domusafe/contracts';
 import { useApi } from '@/components/api-context.js';
 import { Field } from '@/components/shell/page.js';
 import { Button } from '@/components/ui/button.js';
 import { Input } from '@/components/ui/input.js';
 import { Textarea } from '@/components/ui/textarea.js';
+import { QrMark } from '@/features/print/qr-code.js';
 import { problemText } from '@/lib/copy.js';
 import { guestPreviewQuery, guestViewQuery } from '@/lib/queries.js';
 import { m } from '@/paraglide/messages.js';
@@ -16,6 +17,7 @@ import {
   rruleToWeekdays,
   uuidv7,
   weekdaysToRrule,
+  wifiJoinPayload,
   type GuestTopic,
 } from './model.js';
 
@@ -27,12 +29,29 @@ function topicLabel(topic: GuestTopic): string {
       return m.casaWifi();
     case 'intercom':
       return m.casaIntercom();
+    case 'gate':
+      return m.casaGate();
     case 'parcels':
       return m.casaParcels();
     case 'pets':
       return m.casaPets();
     case 'plants':
       return m.casaPlants();
+  }
+}
+
+function shutoffLabel(kind: Shutoff['kind']): string {
+  switch (kind) {
+    case 'water':
+      return m.casaShutoffWater();
+    case 'gas':
+      return m.casaShutoffGas();
+    case 'electricity':
+      return m.casaShutoffPower();
+    case 'boiler':
+      return m.casaShutoffBoiler();
+    case 'other':
+      return m.casaShutoffOther();
   }
 }
 
@@ -181,6 +200,7 @@ export function GuestPanel(props: {
               }}
             />
           ))}
+      {query.data === undefined ? null : <GuestShutoffsCard rows={query.data.shutoffs} />}
       {query.data === undefined ? null : (
         <WasteCard
           rows={query.data.wasteCollections}
@@ -195,6 +215,34 @@ export function GuestPanel(props: {
           }}
         />
       )}
+    </div>
+  );
+}
+
+function WifiActions(props: { readonly ssid: string; readonly password: string }) {
+  const [copied, setCopied] = useState<'ssid' | 'password' | null>(null);
+  const payload = wifiJoinPayload(props.ssid, props.password);
+  const name = props.ssid.trim();
+  if (name === '') {
+    return null;
+  }
+
+  async function copy(kind: 'ssid' | 'password', value: string): Promise<void> {
+    await navigator.clipboard.writeText(value);
+    setCopied(kind);
+  }
+
+  return (
+    <div className="grid gap-3 border-y border-border py-3">
+      {payload === '' ? null : <QrMark value={payload} title={m.casaWifiQrTitle()} />}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => void copy('ssid', name)}>
+          {copied === 'ssid' ? m.casaWifiCopied() : m.casaWifiCopyName()}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => void copy('password', props.password)}>
+          {copied === 'password' ? m.casaWifiCopied() : m.casaWifiCopyPassword()}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -230,6 +278,10 @@ function TopicCard(props: {
     }
   }
 
+  const wifi = props.topic === 'wifi';
+  const shownTitle = props.entry?.title ?? '';
+  const shownBody = props.entry?.body ?? '';
+
   return (
     <section>
       <h2 className="mb-3 text-[13px] font-medium">{topicLabel(props.topic)}</h2>
@@ -237,32 +289,47 @@ function TopicCard(props: {
         props.entry === undefined || (props.entry.title === '' && props.entry.body === '') ? (
           <p className="text-[13px] text-muted-foreground">{m.casaEmpty()}</p>
         ) : (
-          <div className="grid gap-1 text-[13px]">
-            <p>{props.entry.title}</p>
-            {props.entry.body === '' ? null : (
-              <p className="whitespace-pre-wrap text-muted-foreground">{props.entry.body}</p>
-            )}
+          <div className="grid gap-3 text-[13px]">
+            <div className="grid gap-1">
+              <p>{props.entry.title}</p>
+              {props.entry.body === '' ? null : (
+                <p className="whitespace-pre-wrap text-muted-foreground">{props.entry.body}</p>
+              )}
+            </div>
+            {wifi ? <WifiActions ssid={shownTitle} password={shownBody} /> : null}
           </div>
         )
       ) : (
         <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
-          <Field
-            htmlFor={`guest-${props.topic}-title`}
-            label={props.topic === 'wifi' ? m.casaWifiName() : m.casaTitleField()}
-          >
+          <Field htmlFor={`guest-${props.topic}-title`} label={wifi ? m.casaWifiName() : m.casaTitleField()}>
             <Input
               id={`guest-${props.topic}-title`}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
+              {...(wifi ? { autoComplete: 'off' as const } : {})}
             />
           </Field>
-          <Field htmlFor={`guest-${props.topic}-body`} label={m.casaInstructions()}>
-            <Textarea
-              id={`guest-${props.topic}-body`}
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-            />
+          <Field
+            htmlFor={`guest-${props.topic}-body`}
+            label={wifi ? m.casaWifiPassword() : m.casaInstructions()}
+          >
+            {wifi ? (
+              <Input
+                id={`guest-${props.topic}-body`}
+                type="text"
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+                autoComplete="off"
+              />
+            ) : (
+              <Textarea
+                id={`guest-${props.topic}-body`}
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+              />
+            )}
           </Field>
+          {wifi ? <WifiActions ssid={title} password={body} /> : null}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={pending}>
               {m.save()}
@@ -270,6 +337,29 @@ function TopicCard(props: {
             <Status saved={saved} error={error} />
           </div>
         </form>
+      )}
+    </section>
+  );
+}
+
+function GuestShutoffsCard(props: { readonly rows: readonly Shutoff[] }) {
+  return (
+    <section>
+      <h2 className="mb-3 text-[13px] font-medium">{m.casaGuestShutoffs()}</h2>
+      {props.rows.length === 0 ? (
+        <p className="text-[13px] text-muted-foreground">{m.casaGuestShutoffsEmpty()}</p>
+      ) : (
+        <ul className="divide-y divide-border border-y border-border">
+          {props.rows.map((row) => (
+            <li key={row.id} className="grid gap-1 py-2 text-[13px]">
+              <p className="font-medium">{shutoffLabel(row.kind)}</p>
+              <p>{row.location}</p>
+              {row.instructions === '' ? null : (
+                <p className="whitespace-pre-wrap text-muted-foreground">{row.instructions}</p>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

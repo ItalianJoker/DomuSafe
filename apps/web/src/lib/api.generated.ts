@@ -5720,6 +5720,7 @@ export interface components {
             houseId: string;
             entries: components["schemas"]["GuideEntryInput"][];
             wasteCollections: components["schemas"]["WasteCollectionInput"][];
+            shutoffs: components["schemas"]["ShutoffInput"][];
         };
         ContactInput: {
             /**
@@ -10624,6 +10625,7 @@ export interface components {
             houseId: string;
             entries: components["schemas"]["GuideEntry"][];
             wasteCollections: components["schemas"]["WasteCollection"][];
+            shutoffs: components["schemas"]["Shutoff"][];
         };
         Contact: {
             /**

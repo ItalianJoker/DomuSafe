@@ -1,12 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  GUEST_TOPICS,
   casaTabs,
+  escapeWifiField,
   localDate,
   rruleToWeekdays,
   telHref,
   uuidv7,
   weekdaysToRrule,
+  wifiJoinPayload,
 } from '../../src/features/casa/model.js';
+
+const root = resolve(import.meta.dirname, '../..');
 
 describe('casa tabs', () => {
   it('keeps utilities on the free administrator and hides them from a guest', () => {
@@ -28,6 +35,28 @@ describe('casa tabs', () => {
       'automation',
       'houses',
     ]);
+  });
+});
+
+describe('guest manual topics', () => {
+  it('includes the gate topic aligned with the contracts catalogue', () => {
+    expect(GUEST_TOPICS).toEqual(['wifi', 'intercom', 'gate', 'parcels', 'pets', 'plants']);
+  });
+
+  it('keeps the wireless code helper and guest panel out of the shell static graph', () => {
+    const shell = readFileSync(resolve(root, 'src/components/shell/app-shell.tsx'), 'utf8');
+    const router = readFileSync(resolve(root, 'src/router.tsx'), 'utf8');
+    expect(shell).not.toContain('guest-panel');
+    expect(shell).not.toContain('wifiJoinPayload');
+    expect(router).toContain("import('@/features/casa/casa-page.js')");
+  });
+});
+
+describe('wireless join payload', () => {
+  it('builds an escaped WIFI payload from the network name and password', () => {
+    expect(escapeWifiField('Casa;Nord\\A,B')).toBe('Casa\\;Nord\\\\A\\,B');
+    expect(wifiJoinPayload(' DomuSafe ', 'p;ass')).toBe('WIFI:T:WPA;S:DomuSafe;P:p\\;ass;;');
+    expect(wifiJoinPayload('   ', 'secret')).toBe('');
   });
 });
 

@@ -498,10 +498,12 @@ export function createHouseService(
       await requireHouse(tx, tenant.familyId, houseId);
       const entries = await repo.listGuestGuides(tx, tenant.familyId, houseId);
       const waste = await repo.listGuestWaste(tx, tenant.familyId, houseId);
+      const shutoffs = await repo.listGuestShutoffs(tx, tenant.familyId, houseId);
       return {
         houseId,
         entries: entries.map(guideView),
         wasteCollections: waste.map(wasteView),
+        shutoffs: shutoffs.map(shutoffView),
       };
     });
   }
