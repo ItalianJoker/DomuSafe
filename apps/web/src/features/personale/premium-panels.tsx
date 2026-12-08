@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { problemText } from '@/lib/copy.js';
 import { bankAccountsQuery, residentsQuery, taxQuery } from '@/lib/queries.js';
 import { m } from '@/paraglide/messages.js';
-import { TAX_STATUS_OPTIONS, taxLabel, taxStatusLabel } from './model.js';
+import { TAX_STATUS_OPTIONS, resolveResidentId, taxLabel, taxStatusLabel } from './model.js';
+import { ResidentPicker } from './resident-picker.js';
 
 /**
  * Annual tax checklist. Hidden behind Premium, including the thirty-day trial.
@@ -26,24 +27,30 @@ export function TaxPanel(props: {
   readonly houseId: string;
   readonly plan: PlanTier;
   readonly canWrite: boolean;
+  readonly initialResidentId?: string;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const people = useQuery(residentsQuery(api, props.familyId, props.houseId));
-  const resident = people.data?.[0];
+  const [selected, setSelected] = useState<string | null>(props.initialResidentId ?? null);
+  const residentId = resolveResidentId(people.data ?? [], selected);
+  const resident = people.data?.find((item) => item.id === residentId);
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const yearNumber = Number(year);
   const checklist = useQuery({
-    ...taxQuery(api, props.familyId, resident?.id ?? '', yearNumber),
-    enabled: resident !== undefined && hasFeature(props.plan, 'taxes') && Number.isInteger(yearNumber),
+    ...taxQuery(api, props.familyId, residentId ?? '', yearNumber),
+    enabled: residentId !== null && hasFeature(props.plan, 'taxes') && Number.isInteger(yearNumber),
   });
   const [error, setError] = useState<string | null>(null);
 
   if (!hasFeature(props.plan, 'taxes')) {
     return <p className="max-w-xl text-[13px] text-muted-foreground">{m.personalePremium()}</p>;
   }
-  if (resident === undefined) {
+  if ((people.data?.length ?? 0) === 0) {
     return <p className="text-[13px] text-muted-foreground">{m.personaleNone()}</p>;
+  }
+  if (resident === undefined || residentId === null) {
+    return <p className="text-[13px] text-muted-foreground">{m.loading()}</p>;
   }
   const person = resident;
 
@@ -77,6 +84,12 @@ export function TaxPanel(props: {
 
   return (
     <div className="grid max-w-xl gap-4">
+      <ResidentPicker
+        people={people.data ?? []}
+        value={residentId}
+        onChange={setSelected}
+        fieldId="tax-pick"
+      />
       <Field label={m.personaleTaxYear()} htmlFor="tax-year">
         <Input
           id="tax-year"
@@ -139,14 +152,17 @@ export function AccountsPanel(props: {
   readonly houseId: string;
   readonly plan: PlanTier;
   readonly canWrite: boolean;
+  readonly initialResidentId?: string;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const people = useQuery(residentsQuery(api, props.familyId, props.houseId));
-  const resident = people.data?.[0];
+  const [selected, setSelected] = useState<string | null>(props.initialResidentId ?? null);
+  const residentId = resolveResidentId(people.data ?? [], selected);
+  const resident = people.data?.find((item) => item.id === residentId);
   const accounts = useQuery({
-    ...bankAccountsQuery(api, props.familyId, resident?.id ?? ''),
-    enabled: resident !== undefined && hasFeature(props.plan, 'vault_personal'),
+    ...bankAccountsQuery(api, props.familyId, residentId ?? ''),
+    enabled: residentId !== null && hasFeature(props.plan, 'vault_personal'),
   });
   const [institution, setInstitution] = useState('');
   const [label, setLabel] = useState('');
@@ -156,8 +172,11 @@ export function AccountsPanel(props: {
   if (!hasFeature(props.plan, 'vault_personal')) {
     return <p className="max-w-xl text-[13px] text-muted-foreground">{m.personalePremium()}</p>;
   }
-  if (resident === undefined) {
+  if ((people.data?.length ?? 0) === 0) {
     return <p className="text-[13px] text-muted-foreground">{m.personaleNone()}</p>;
+  }
+  if (resident === undefined || residentId === null) {
+    return <p className="text-[13px] text-muted-foreground">{m.loading()}</p>;
   }
   const person = resident;
 
@@ -195,6 +214,12 @@ export function AccountsPanel(props: {
 
   return (
     <div className="grid max-w-xl gap-4">
+      <ResidentPicker
+        people={people.data ?? []}
+        value={residentId}
+        onChange={setSelected}
+        fieldId="accounts-pick"
+      />
       <p className="text-[13px] text-muted-foreground">{m.personaleBankHintHelp()}</p>
       {(accounts.data ?? []).map((account) => (
         <p key={account.id} className="text-[13px]">

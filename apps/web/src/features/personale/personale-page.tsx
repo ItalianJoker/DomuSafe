@@ -7,7 +7,7 @@ import { m } from '@/paraglide/messages.js';
 import { AboutPanel } from './about-panel.js';
 import { AccountsPanel, TaxPanel } from './premium-panels.js';
 import { CardPanel } from './card-panel.js';
-import { personaleTabLabel, personaleTabs, type PersonaleTab } from './model.js';
+import { isPersonaleTab, personaleTabLabel, personaleTabs, type PersonaleTab } from './model.js';
 import { PetsPanel } from './pets-panel.js';
 import { RelationshipsPanel } from './relationships-panel.js';
 import { ServicesPanel } from './services-panel.js';
@@ -28,16 +28,22 @@ export function PersonalePage(props: {
   readonly me: Me;
   readonly familyId: string;
   readonly houseId: string;
+  readonly initialTab?: string;
+  readonly initialResidentId?: string;
 }) {
   const family = props.me.families.find((item) => item.id === props.familyId);
   const role = family?.role;
   const plan: PlanTier = family?.plan ?? 'free';
   const tabs = personaleTabs(role);
-  const [tab, setTab] = useState<PersonaleTab>('card');
+  const requested =
+    props.initialTab !== undefined && isPersonaleTab(props.initialTab) ? props.initialTab : 'card';
+  const [tab, setTab] = useState<PersonaleTab>(tabs.includes(requested) ? requested : (tabs[0] ?? 'card'));
   const active = tabs.includes(tab) ? tab : (tabs[0] ?? 'card');
   const canWrite = role === 'admin' || role === 'parent';
   const canWriteHealth = role !== undefined && roleAllows(role, 'health.write');
   const canWriteRelationships = role !== undefined && roleAllows(role, 'care.relationships');
+  const residentSeed =
+    props.initialResidentId === undefined ? {} : { initialResidentId: props.initialResidentId };
 
   if (tabs.length === 0) {
     return (
@@ -70,28 +76,61 @@ export function PersonalePage(props: {
         ))}
       </div>
       {active === 'card' ? (
-        <CardPanel familyId={props.familyId} houseId={props.houseId} plan={plan} canWrite={canWrite} />
+        <CardPanel
+          familyId={props.familyId}
+          houseId={props.houseId}
+          plan={plan}
+          canWrite={canWrite}
+          {...residentSeed}
+        />
       ) : null}
       {active === 'about' ? (
-        <AboutPanel familyId={props.familyId} houseId={props.houseId} canWrite={canWriteHealth} />
+        <AboutPanel
+          familyId={props.familyId}
+          houseId={props.houseId}
+          canWrite={canWriteHealth}
+          {...residentSeed}
+        />
       ) : null}
       {active === 'vitals' ? (
-        <VitalsPanel familyId={props.familyId} houseId={props.houseId} canWrite={canWriteHealth} />
+        <VitalsPanel
+          familyId={props.familyId}
+          houseId={props.houseId}
+          canWrite={canWriteHealth}
+          {...residentSeed}
+        />
       ) : null}
       {active === 'relationships' ? (
         <RelationshipsPanel familyId={props.familyId} canWrite={canWriteRelationships} />
       ) : null}
       {active === 'services' ? (
-        <ServicesPanel familyId={props.familyId} houseId={props.houseId} canWrite={canWrite} />
+        <ServicesPanel
+          familyId={props.familyId}
+          houseId={props.houseId}
+          canWrite={canWrite}
+          {...residentSeed}
+        />
       ) : null}
       {active === 'pets' ? (
         <PetsPanel familyId={props.familyId} houseId={props.houseId} plan={plan} canWrite={canWrite} />
       ) : null}
       {active === 'taxes' ? (
-        <TaxPanel familyId={props.familyId} houseId={props.houseId} plan={plan} canWrite={canWrite} />
+        <TaxPanel
+          familyId={props.familyId}
+          houseId={props.houseId}
+          plan={plan}
+          canWrite={canWrite}
+          {...residentSeed}
+        />
       ) : null}
       {active === 'accounts' ? (
-        <AccountsPanel familyId={props.familyId} houseId={props.houseId} plan={plan} canWrite={canWrite} />
+        <AccountsPanel
+          familyId={props.familyId}
+          houseId={props.houseId}
+          plan={plan}
+          canWrite={canWrite}
+          {...residentSeed}
+        />
       ) : null}
     </div>
   );

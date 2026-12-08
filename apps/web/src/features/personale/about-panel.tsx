@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { problemText } from '@/lib/copy.js';
 import { aboutQuery, residentsQuery } from '@/lib/queries.js';
 import { m } from '@/paraglide/messages.js';
-import { linesToList, listToLines } from './model.js';
+import { linesToList, listToLines, resolveResidentId } from './model.js';
 
 interface AboutDraft {
   preferredName: string;
@@ -50,12 +50,13 @@ export function AboutPanel(props: {
   readonly familyId: string;
   readonly houseId: string;
   readonly canWrite: boolean;
+  readonly initialResidentId?: string;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const people = useQuery(residentsQuery(api, props.familyId, props.houseId));
-  const [selected, setSelected] = useState<string | null>(null);
-  const residentId = selected ?? people.data?.[0]?.id ?? null;
+  const [selected, setSelected] = useState<string | null>(props.initialResidentId ?? null);
+  const residentId = resolveResidentId(people.data ?? [], selected);
   const about = useQuery({
     ...aboutQuery(api, props.familyId, residentId ?? ''),
     enabled: residentId !== null,

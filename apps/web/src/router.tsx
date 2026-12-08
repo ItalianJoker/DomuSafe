@@ -339,12 +339,31 @@ const casaRoute = createRoute({
 const personalRoute = createRoute({
   getParentRoute: () => houseRoute,
   path: '/personale',
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { readonly tab?: string; readonly resident?: string } => {
+    const next: { tab?: string; resident?: string } = {};
+    if (typeof search.tab === 'string' && search.tab.length > 0) {
+      next.tab = search.tab;
+    }
+    if (typeof search.resident === 'string' && search.resident.length > 0) {
+      next.resident = search.resident;
+    }
+    return next;
+  },
   component: function PersonalFrame() {
     const { me } = houseRoute.useRouteContext();
     const { familyId, houseId } = houseRoute.useParams();
+    const search = personalRoute.useSearch();
     return (
       <Suspended>
-        <PersonalePage me={me} familyId={familyId} houseId={houseId} />
+        <PersonalePage
+          me={me}
+          familyId={familyId}
+          houseId={houseId}
+          {...(search.tab === undefined ? {} : { initialTab: search.tab })}
+          {...(search.resident === undefined ? {} : { initialResidentId: search.resident })}
+        />
       </Suspended>
     );
   },

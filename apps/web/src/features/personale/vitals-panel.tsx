@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { problemText } from '@/lib/copy.js';
 import { residentsQuery, vitalsQuery } from '@/lib/queries.js';
 import { m } from '@/paraglide/messages.js';
+import { resolveResidentId } from './model.js';
 
 interface VitalDraft {
   measuredAt: string;
@@ -106,12 +107,13 @@ export function VitalsPanel(props: {
   readonly familyId: string;
   readonly houseId: string;
   readonly canWrite: boolean;
+  readonly initialResidentId?: string;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const people = useQuery(residentsQuery(api, props.familyId, props.houseId));
-  const [selected, setSelected] = useState<string | null>(null);
-  const residentId = selected ?? people.data?.[0]?.id ?? null;
+  const [selected, setSelected] = useState<string | null>(props.initialResidentId ?? null);
+  const residentId = resolveResidentId(people.data ?? [], selected);
   const vitals = useQuery({
     ...vitalsQuery(api, props.familyId, residentId ?? ''),
     enabled: residentId !== null,
