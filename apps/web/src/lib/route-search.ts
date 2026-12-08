@@ -12,8 +12,8 @@
 export function stringSearchParams<const K extends string>(
   search: Record<string, unknown>,
   keys: readonly K[],
-): { readonly [P in K]?: string } {
-  const next: { [P in K]?: string } = {};
+): Partial<Record<K, string>> {
+  const next: Partial<Record<K, string>> = {};
   for (const key of keys) {
     const value = search[key];
     if (typeof value === 'string' && value.length > 0) {
