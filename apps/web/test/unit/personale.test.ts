@@ -65,6 +65,7 @@ describe('multi-resident panels', () => {
     const router = readFileSync(resolve(root, 'src/router.tsx'), 'utf8');
     expect(premium).toContain('ResidentPicker');
     expect(premium).toContain('resolveResidentId');
+    expect(premium).toContain('personale-queries');
     expect(premium).not.toMatch(/const resident = people\.data\?\.\[0\]/);
     expect(services).toContain('ResidentPicker');
     expect(services).toContain('resolveResidentId');
@@ -72,8 +73,7 @@ describe('multi-resident panels', () => {
     expect(page).toContain('initialResidentId');
     expect(page).toContain('initialTab');
     expect(router).toMatch(/path:\s*'\/personale'/);
-    expect(router).toContain('validateSearch');
-    expect(router).toContain('search.resident');
+    expect(router).toContain("stringSearchParams(search, ['tab', 'resident'])");
   });
 });
 

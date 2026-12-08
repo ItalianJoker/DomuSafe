@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input.js';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.js';
 import { QrMark } from '@/features/print/qr-code.js';
 import { problemText, roleText } from '@/lib/copy.js';
-import { invitationsQuery } from '@/lib/queries.js';
+import { invitationsQuery } from '@/lib/invitations-query.js';
 import { m } from '@/paraglide/messages.js';
 import { invitationUrl, mintInvitation } from './invite-crypto.js';
 
