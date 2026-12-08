@@ -2,9 +2,42 @@ import type { MemberRole } from '@domusafe/contracts';
 import { roleAllows } from '@/lib/permissions.js';
 
 /** Manual subjects shown in the guest view of this slice. */
-export const GUEST_TOPICS = ['wifi', 'intercom', 'parcels', 'pets', 'plants'] as const;
+export const GUEST_TOPICS = ['wifi', 'intercom', 'gate', 'parcels', 'pets', 'plants'] as const;
 /** A guest-manual subject edited on the Casa screen. */
 export type GuestTopic = (typeof GUEST_TOPICS)[number];
+
+/**
+ * Escapes a wireless-network field for a `WIFI:` join payload.
+ *
+ * Preconditions: none.
+ * Postconditions: backslash, semicolon and comma are prefixed with a backslash.
+ * Data contract: characters outside that set are unchanged.
+ *
+ * @param value - Raw network name or password.
+ * @returns The escaped field.
+ */
+export function escapeWifiField(value: string): string {
+  return value.replace(/([\\;,])/g, '\\$1');
+}
+
+/**
+ * Builds a standard wireless join payload for a code image.
+ *
+ * Preconditions: none.
+ * Postconditions: empty name yields an empty string so the caller can hide the drawing.
+ * Data contract: `WIFI:T:WPA;S:…;P:…;;` with escaped name and password.
+ *
+ * @param ssid - Network name (stored as the guide title).
+ * @param password - Network password (stored as the guide body).
+ * @returns The payload, or an empty string when the name is blank.
+ */
+export function wifiJoinPayload(ssid: string, password: string): string {
+  const name = ssid.trim();
+  if (name === '') {
+    return '';
+  }
+  return `WIFI:T:WPA;S:${escapeWifiField(name)};P:${escapeWifiField(password)};;`;
+}
 
 /** Cutoffs shown as large safety controls. */
 export const SHUTOFF_KINDS = ['water', 'gas', 'electricity', 'boiler'] as const;

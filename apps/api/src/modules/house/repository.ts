@@ -430,6 +430,38 @@ export async function listGuestGuides(
 }
 
 /**
+ * Lists cutoffs marked visible to guests for the guest projection.
+ *
+ * Preconditions: the transaction has the family context.
+ * Postconditions: at most 200 non-deleted rows with `visible_to_guests`, ordered by creation.
+ * Data contract: hidden cutoffs are excluded here; RLS also filters them for a guest role.
+ *
+ * @param tx - Transaction.
+ * @param familyId - Family id.
+ * @param houseId - House id.
+ * @returns Guest-visible cutoffs.
+ */
+export async function listGuestShutoffs(
+  tx: Transaction,
+  familyId: string,
+  houseId: string,
+): Promise<ShutoffRow[]> {
+  return tx
+    .select()
+    .from(houseShutoffs)
+    .where(
+      and(
+        eq(houseShutoffs.familyId, familyId),
+        eq(houseShutoffs.houseId, houseId),
+        eq(houseShutoffs.visibleToGuests, true),
+        isNull(houseShutoffs.deletedAt),
+      ),
+    )
+    .orderBy(asc(houseShutoffs.createdAt), asc(houseShutoffs.id))
+    .limit(200);
+}
+
+/**
  * Inserts a cutoff.
  *
  * Preconditions: the house belongs to the family.

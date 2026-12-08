@@ -293,6 +293,7 @@ export const guestViewSchema = z
     houseId: uuidSchema,
     entries: z.array(guideEntrySchema),
     wasteCollections: z.array(wasteCollectionSchema),
+    shutoffs: z.array(shutoffSchema),
   })
   .strict()
   .meta({ id: 'GuestView' });

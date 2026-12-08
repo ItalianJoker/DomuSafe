@@ -11434,12 +11434,19 @@
             "items": {
               "$ref": "#/components/schemas/WasteCollectionInput"
             }
+          },
+          "shutoffs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShutoffInput"
+            }
           }
         },
         "required": [
           "houseId",
           "entries",
-          "wasteCollections"
+          "wasteCollections",
+          "shutoffs"
         ],
         "additionalProperties": false
       },
@@ -33581,12 +33588,19 @@
             "items": {
               "$ref": "#/components/schemas/WasteCollection"
             }
+          },
+          "shutoffs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shutoff"
+            }
           }
         },
         "required": [
           "houseId",
           "entries",
-          "wasteCollections"
+          "wasteCollections",
+          "shutoffs"
         ],
         "additionalProperties": false
       },

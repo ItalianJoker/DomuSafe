@@ -150,6 +150,12 @@ describe('house manual', () => {
     expect(preview).toEqual(view);
     expect(view.entries.map((entry) => entry.id)).toEqual([GUIDE_ID]);
     expect(view.wasteCollections).toHaveLength(1);
+    expect(view.shutoffs).toHaveLength(1);
+    expect(view.shutoffs[0]).toMatchObject({
+      id: shutoffId,
+      kind: 'boiler',
+      visibleToGuests: true,
+    });
     expect(view.entries.some((entry) => entry.id === TECHNICAL_ID)).toBe(false);
 
     const conflict = await alice.request('PATCH', houseUrl(`/shutoffs/${shutoffId}`), {
@@ -166,10 +172,21 @@ describe('house manual', () => {
     expect(renamed.headers.etag).toBe('"2"');
   });
 
-  it('lets a guest read the manual and hides cutoffs, utilities and the deadline', async () => {
+  it('lets a guest read the manual and guest-visible cutoffs, and hides the technical list, utilities and the deadline', async () => {
+    const hidden = await alice.create(houseUrl('/shutoffs'), {
+      kind: 'gas',
+      location: 'Nel sottoscala',
+      instructions: 'Solo per tecnici',
+      visibleToGuests: false,
+    });
+    expect(hidden.statusCode).toBe(201);
+
     const view = await guest.request('GET', houseUrl('/guest-view'));
     expect(view.statusCode).toBe(200);
-    expect(view.json<GuestView>().entries.map((entry) => entry.topic)).toEqual(['wifi']);
+    const body = view.json<GuestView>();
+    expect(body.entries.map((entry) => entry.topic)).toEqual(['wifi']);
+    expect(body.shutoffs.map((row) => row.kind)).toEqual(['boiler']);
+    expect(body.shutoffs.every((row) => row.visibleToGuests)).toBe(true);
     expect(problem(await guest.request('GET', houseUrl(`/guide-entries/${TECHNICAL_ID}`))).code).toBe(
       'not_found',
     );
