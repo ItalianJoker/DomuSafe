@@ -243,8 +243,102 @@ export const registerDeviceRequestSchema = deviceSchema.meta({ id: 'RegisterDevi
 /** Body of `POST /me/devices`. */
 export type RegisterDeviceRequest = z.infer<typeof registerDeviceRequestSchema>;
 
-/** Path of `GET /me/devices/{deviceId}`. */
+/** Path of `GET /me/devices/{deviceId}` and `DELETE /me/devices/{deviceId}`. */
 export const deviceParamsSchema = z.object({ deviceId: uuidV7Schema }).strict();
+
+/**
+ * A paired device as listed in Account (phase 3 §5.3).
+ *
+ * Preconditions: the caller is authenticated.
+ * Postconditions: `wrappedAccountKey` is never returned on the list; use `GET /me/devices/{id}` for this device.
+ */
+export const deviceSummarySchema = z
+  .object({
+    id: uuidV7Schema,
+    label: z.string().trim().min(1).max(80),
+    platform: z.enum(DEVICE_PLATFORMS),
+    pairedVia: z.enum(['signup', 'pairing', 'recovery']),
+    createdAt: instantSchema,
+    lastSeenAt: instantSchema.nullable(),
+  })
+  .strict()
+  .meta({ id: 'DeviceSummary' });
+/** A paired device as listed in Account. */
+export type DeviceSummary = z.infer<typeof deviceSummarySchema>;
+
+/** Response of `GET /me/devices`. */
+export const deviceListSchema = z
+  .object({ items: z.array(deviceSummarySchema) })
+  .strict()
+  .meta({ id: 'DeviceList' });
+/** Response of `GET /me/devices`. */
+export type DeviceList = z.infer<typeof deviceListSchema>;
+
+/** Lifecycle of a short-lived device pairing channel (phase 3 §6.6). */
+export const pairingChannelStateSchema = z
+  .enum(['waiting_joiner', 'waiting_confirmation', 'transferred', 'cancelled'])
+  .meta({ id: 'PairingChannelState' });
+/** Lifecycle of a short-lived device pairing channel. */
+export type PairingChannelState = z.infer<typeof pairingChannelStateSchema>;
+
+/** Joiner published on a pairing channel. */
+export const pairingJoinerSchema = z
+  .object({
+    devicePublicKey: base64UrlSchema,
+    deviceId: uuidV7Schema,
+    label: z.string().trim().min(1).max(80),
+    platform: z.enum(DEVICE_PLATFORMS),
+  })
+  .strict()
+  .meta({ id: 'PairingJoiner' });
+/** Joiner published on a pairing channel. */
+export type PairingJoiner = z.infer<typeof pairingJoinerSchema>;
+
+/**
+ * Ephemeral device-pairing channel held in Valkey for five minutes (phase 3 §6.6).
+ *
+ * Preconditions: create requires recent reauthentication; joiner and transfer are ciphertext or public keys only.
+ * Postconditions: the server never receives the pairing secret or the account key in clear.
+ */
+export const pairingChannelSchema = z
+  .object({
+    id: uuidSchema,
+    expiresAt: instantSchema,
+    state: pairingChannelStateSchema,
+    joiner: pairingJoinerSchema.nullable(),
+    transfer: base64UrlSchema.nullable(),
+  })
+  .strict()
+  .meta({ id: 'PairingChannel' });
+/** Ephemeral device-pairing channel. */
+export type PairingChannel = z.infer<typeof pairingChannelSchema>;
+
+/** Path of pairing-channel routes. */
+export const pairingChannelParamsSchema = z.object({ channelId: uuidSchema }).strict();
+
+/** Query of `GET /me/pairing-channels/{id}` (long-poll hold, phase 3 §5.3). */
+export const pairingChannelQuerySchema = z
+  .object({
+    holdSeconds: z.coerce.number().int().min(0).max(25).default(0),
+  })
+  .strict();
+/** Query of `GET /me/pairing-channels/{id}`. */
+export type PairingChannelQuery = z.infer<typeof pairingChannelQuerySchema>;
+
+/** Body of `PUT /me/pairing-channels/{id}/joiner`. */
+export const putPairingJoinerRequestSchema = pairingJoinerSchema.meta({ id: 'PutPairingJoinerRequest' });
+/** Body of `PUT /me/pairing-channels/{id}/joiner`. */
+export type PutPairingJoinerRequest = z.infer<typeof putPairingJoinerRequestSchema>;
+
+/** Body of `PUT /me/pairing-channels/{id}/transfer`. */
+export const putPairingTransferRequestSchema = z
+  .object({
+    transfer: base64UrlSchema,
+  })
+  .strict()
+  .meta({ id: 'PutPairingTransferRequest' });
+/** Body of `PUT /me/pairing-channels/{id}/transfer`. */
+export type PutPairingTransferRequest = z.infer<typeof putPairingTransferRequestSchema>;
 
 /** Body of `POST /me/recovery/verify`. */
 export const verifyRecoveryRequestSchema = z

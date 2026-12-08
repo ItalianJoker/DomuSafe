@@ -2,11 +2,17 @@ import { isIP } from 'node:net';
 import {
   accountKeysResponseSchema,
   createVaultItemRequestSchema,
+  deviceListSchema,
   deviceParamsSchema,
   deviceSchema,
   familyParamsSchema,
   formatEtag,
+  pairingChannelParamsSchema,
+  pairingChannelQuerySchema,
+  pairingChannelSchema,
   putAccountKeysRequestSchema,
+  putPairingJoinerRequestSchema,
+  putPairingTransferRequestSchema,
   putVaultScopeRequestSchema,
   recoveryMaterialSchema,
   registerDeviceRequestSchema,
@@ -90,6 +96,20 @@ export const vaultRoutes: FastifyPluginAsyncZod<{ vault: VaultService }> = async
     async (request) => vault.putKeys(caller(request), request.body),
   );
 
+  app.get(
+    '/api/v1/me/devices',
+    {
+      config: { access: 'account' },
+      schema: {
+        tags: ['vault'],
+        operationId: 'vault.listDevices',
+        summary: 'Paired devices of the account, without wrapped keys',
+        response: { 200: deviceListSchema, ...problemResponses(401) },
+      },
+    },
+    async (request) => vault.listDevices(caller(request)),
+  );
+
   app.post(
     '/api/v1/me/devices',
     {
@@ -122,6 +142,116 @@ export const vaultRoutes: FastifyPluginAsyncZod<{ vault: VaultService }> = async
       },
     },
     async (request) => vault.getDevice(caller(request), request.params.deviceId),
+  );
+
+  app.delete(
+    '/api/v1/me/devices/:deviceId',
+    {
+      config: { access: 'account', requiresReauth: true },
+      schema: {
+        tags: ['vault'],
+        operationId: 'vault.revokeDevice',
+        summary: 'Revoke a paired device',
+        params: deviceParamsSchema,
+        response: { 204: z.null(), ...problemResponses(401, 403, 404) },
+      },
+    },
+    async (request, reply) => {
+      await vault.revokeDevice(caller(request), request.params.deviceId, clientIp(request.ip));
+      return reply.status(204).send(null);
+    },
+  );
+
+  app.post(
+    '/api/v1/me/pairing-channels',
+    {
+      config: { access: 'account', requiresReauth: true, idempotent: true },
+      schema: {
+        tags: ['vault'],
+        operationId: 'vault.createPairingChannel',
+        summary: 'Create a five-minute device pairing channel',
+        headers: idempotencyHeaders,
+        response: { 201: pairingChannelSchema, ...problemResponses(401, 403, 429) },
+      },
+    },
+    async (request, reply) => {
+      const channel = await vault.createPairingChannel(caller(request));
+      return reply.status(201).send(channel);
+    },
+  );
+
+  app.get(
+    '/api/v1/me/pairing-channels/:channelId',
+    {
+      config: { access: 'account' },
+      schema: {
+        tags: ['vault'],
+        operationId: 'vault.getPairingChannel',
+        summary: 'Pairing channel state, with optional long-poll hold',
+        params: pairingChannelParamsSchema,
+        querystring: pairingChannelQuerySchema,
+        response: { 200: pairingChannelSchema, ...problemResponses(401, 404, 410) },
+      },
+    },
+    async (request) => vault.getPairingChannel(caller(request), request.params.channelId, request.query),
+  );
+
+  app.put(
+    '/api/v1/me/pairing-channels/:channelId/joiner',
+    {
+      config: { access: 'account', idempotent: true },
+      schema: {
+        tags: ['vault'],
+        operationId: 'vault.putPairingJoiner',
+        summary: 'Publish the new device public key on a pairing channel',
+        params: pairingChannelParamsSchema,
+        headers: idempotencyHeaders,
+        body: putPairingJoinerRequestSchema,
+        response: {
+          200: pairingChannelSchema,
+          ...problemResponses(400, 401, 404, 410, 422),
+        },
+      },
+    },
+    async (request) => vault.putPairingJoiner(caller(request), request.params.channelId, request.body),
+  );
+
+  app.put(
+    '/api/v1/me/pairing-channels/:channelId/transfer',
+    {
+      config: { access: 'account', idempotent: true },
+      schema: {
+        tags: ['vault'],
+        operationId: 'vault.putPairingTransfer',
+        summary: 'Publish the sealed account-key transfer on a pairing channel',
+        params: pairingChannelParamsSchema,
+        headers: idempotencyHeaders,
+        body: putPairingTransferRequestSchema,
+        response: {
+          200: pairingChannelSchema,
+          ...problemResponses(400, 401, 404, 410, 422),
+        },
+      },
+    },
+    async (request) => vault.putPairingTransfer(caller(request), request.params.channelId, request.body),
+  );
+
+  app.delete(
+    '/api/v1/me/pairing-channels/:channelId',
+    {
+      config: { access: 'account' },
+      schema: {
+        tags: ['vault'],
+        operationId: 'vault.deletePairingChannel',
+        summary: 'Cancel a pairing channel',
+        params: pairingChannelParamsSchema,
+        response: { 204: z.null(), ...problemResponses(401, 404, 410) },
+      },
+    },
+    async (request, reply) => {
+      await vault.deletePairingChannel(caller(request), request.params.channelId);
+      return reply.status(204).send(null);
+    },
   );
 
   app.post(
