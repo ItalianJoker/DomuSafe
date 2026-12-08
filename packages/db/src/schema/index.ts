@@ -2,6 +2,7 @@ export * from './audit.js';
 export * from './branding.js';
 export * from './calendar.js';
 export * from './care.js';
+export * from './custom-fields.js';
 export * from './enums.js';
 export * from './finance.js';
 export * from './home-automation.js';

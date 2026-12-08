@@ -9,6 +9,7 @@ import {
   timeZoneSchema,
   uuidSchema,
 } from './common.js';
+import { customFieldsValuesSchema } from './custom-fields.js';
 
 const nameSchema = z.string().trim().min(1).max(120);
 
@@ -97,6 +98,7 @@ export const houseSchema = z
     country: z.string().regex(/^[A-Z]{2}$/),
     sortOrder: z.int().min(0).max(32_767),
     planLocked: z.boolean(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -119,6 +121,7 @@ export const createHouseRequestSchema = z
       .regex(/^[A-Z]{2}$/)
       .default('IT'),
     sortOrder: z.int().min(0).max(32_767).optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateHouseRequest' });
@@ -138,6 +141,7 @@ export const updateHouseRequestSchema = z
       .regex(/^[A-Z]{2}$/)
       .optional(),
     sortOrder: z.int().min(0).max(32_767).optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'At least one field is required')

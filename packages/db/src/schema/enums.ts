@@ -1,5 +1,7 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 
+/** `data_class` enum (A/B encrypted, C clear). */
+export const dataClassEnum = pgEnum('data_class', ['A', 'B', 'C']);
 /** `visibility` enum. */
 export const visibilityEnum = pgEnum('visibility', ['family', 'personal']);
 /** `member_role` enum. */

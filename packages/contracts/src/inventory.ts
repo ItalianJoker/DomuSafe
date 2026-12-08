@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { currencySchema, instantSchema, localDateSchema, pageSchema, uuidSchema } from './common.js';
+import { customFieldsValuesSchema } from './custom-fields.js';
 
 /** Kind of a room. */
 export const ROOM_KINDS = [
@@ -85,6 +86,7 @@ export const roomSchema = z
     photoDayStorageRef: storageRefSchema.nullable(),
     photoEveningStorageRef: storageRefSchema.nullable(),
     photoLightsOffStorageRef: storageRefSchema.nullable(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -108,6 +110,7 @@ export const createRoomRequestSchema = z
     photoDayStorageRef: storageRefSchema.nullable().optional(),
     photoEveningStorageRef: storageRefSchema.nullable().optional(),
     photoLightsOffStorageRef: storageRefSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateRoomRequest' });
@@ -128,6 +131,7 @@ export const updateRoomRequestSchema = z
     photoDayStorageRef: storageRefSchema.nullable().optional(),
     photoEveningStorageRef: storageRefSchema.nullable().optional(),
     photoLightsOffStorageRef: storageRefSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, 'At least one field is required')
@@ -241,6 +245,7 @@ export const inventoryItemSchema = z
     photoDataUrl: dataUrlSchema.nullable(),
     receiptCaption: captionSchema.nullable(),
     receiptDataUrl: dataUrlSchema.nullable(),
+    customFields: customFieldsValuesSchema,
     version: z.int().min(1),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -273,6 +278,7 @@ export const createInventoryItemRequestSchema = z
     photoDataUrl: dataUrlSchema.nullable().optional(),
     receiptCaption: captionSchema.nullable().optional(),
     receiptDataUrl: dataUrlSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .meta({ id: 'CreateInventoryItemRequest' });
@@ -302,6 +308,7 @@ export const updateInventoryItemRequestSchema = z
     photoDataUrl: dataUrlSchema.nullable().optional(),
     receiptCaption: captionSchema.nullable().optional(),
     receiptDataUrl: dataUrlSchema.nullable().optional(),
+    customFields: customFieldsValuesSchema.optional(),
   })
   .strict()
   .refine(atLeastOneField, 'At least one field is required')

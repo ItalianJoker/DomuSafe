@@ -23,6 +23,10 @@ import {
 import { recordAudit, recordRevision, withContext, type Database, type Transaction } from '@domusafe/db';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
+import {
+  listActiveDefinitions,
+  resolveCustomFieldsWrite,
+} from '../custom-fields/validate.js';
 import * as repo from './repository.js';
 
 /** One page of a list. */
@@ -120,6 +124,7 @@ function roomView(row: repo.RoomRow): Room {
     photoDayStorageRef: row.photoDayStorageRef,
     photoEveningStorageRef: row.photoEveningStorageRef,
     photoLightsOffStorageRef: row.photoLightsOffStorageRef,
+    customFields: row.customFields ?? {},
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -168,6 +173,7 @@ function itemView(row: repo.InventoryItemRow): InventoryItem {
     photoDataUrl: row.photoDataUrl,
     receiptCaption: row.receiptCaption,
     receiptDataUrl: row.receiptDataUrl,
+    customFields: row.customFields ?? {},
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -296,6 +302,14 @@ export function createInventoryService(db: Database, now: () => Date = () => new
       return guarded(() =>
         inFamily(tenant, async (tx) => {
           await requireHouse(tx, tenant.familyId, houseId);
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'rooms');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'rooms',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertRoom(tx, {
             familyId: tenant.familyId,
             houseId,
@@ -310,6 +324,7 @@ export function createInventoryService(db: Database, now: () => Date = () => new
             photoDayStorageRef: input.photoDayStorageRef ?? null,
             photoEveningStorageRef: input.photoEveningStorageRef ?? null,
             photoLightsOffStorageRef: input.photoLightsOffStorageRef ?? null,
+            customFields,
             createdBy: tenant.accountId,
           });
           await repo.upsertSearchIndex(tx, {
@@ -382,6 +397,13 @@ export function createInventoryService(db: Database, now: () => Date = () => new
           if (current === null) {
             throw new ProblemError('not_found');
           }
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'rooms');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'rooms',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateRoom(
             tx,
             { familyId: tenant.familyId, houseId, roomId, expectedVersion },
@@ -407,6 +429,7 @@ export function createInventoryService(db: Database, now: () => Date = () => new
               ...(patch.photoLightsOffStorageRef === undefined
                 ? {}
                 : { photoLightsOffStorageRef: patch.photoLightsOffStorageRef }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );
@@ -813,6 +836,14 @@ export function createInventoryService(db: Database, now: () => Date = () => new
             }
           }
           const price = input.purchasePrice ?? null;
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'inventory_items');
+          const customFields =
+            resolveCustomFieldsWrite({
+              tier: tenant.plan.tier,
+              module: 'inventory_items',
+              values: input.customFields,
+              definitions,
+            }) ?? {};
           const row = await repo.insertInventoryItem(tx, {
             familyId: tenant.familyId,
             houseId,
@@ -837,6 +868,7 @@ export function createInventoryService(db: Database, now: () => Date = () => new
             photoDataUrl: input.photoDataUrl ?? null,
             receiptCaption: input.receiptCaption ?? null,
             receiptDataUrl: input.receiptDataUrl ?? null,
+            customFields,
             createdBy: tenant.accountId,
           });
           await repo.upsertSearchIndex(tx, {
@@ -945,6 +977,13 @@ export function createInventoryService(db: Database, now: () => Date = () => new
                     purchasePriceMinor: patch.purchasePrice.amountMinor,
                     currency: patch.purchasePrice.currency,
                   };
+          const definitions = await listActiveDefinitions(tx, tenant.familyId, 'inventory_items');
+          const customFields = resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'inventory_items',
+            values: patch.customFields,
+            definitions,
+          });
           const updated = await repo.updateInventoryItem(
             tx,
             { familyId: tenant.familyId, houseId, itemId, expectedVersion },
@@ -969,6 +1008,7 @@ export function createInventoryService(db: Database, now: () => Date = () => new
               ...(patch.photoDataUrl === undefined ? {} : { photoDataUrl: patch.photoDataUrl }),
               ...(patch.receiptCaption === undefined ? {} : { receiptCaption: patch.receiptCaption }),
               ...(patch.receiptDataUrl === undefined ? {} : { receiptDataUrl: patch.receiptDataUrl }),
+              ...(customFields === undefined ? {} : { customFields }),
               updatedBy: tenant.accountId,
             },
           );

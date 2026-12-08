@@ -167,6 +167,7 @@ export async function insertResident(
     readonly color?: string;
     readonly sortOrder: number;
     readonly houseIds: readonly string[];
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<ResidentRow> {
@@ -180,6 +181,7 @@ export async function insertResident(
       usualBedroom: input.usualBedroom,
       photo: input.photo,
       sortOrder: input.sortOrder,
+      customFields: input.customFields,
       createdBy: input.createdBy,
       updatedBy: input.createdBy,
       ...(input.color === undefined ? {} : { color: input.color }),
@@ -264,7 +266,10 @@ export async function updateResident(
   tx: Transaction,
   scope: { readonly familyId: string; readonly residentId: string; readonly expectedVersion: number },
   patch: Partial<
-    Pick<ResidentRow, 'displayName' | 'kind' | 'birthYear' | 'usualBedroom' | 'photo' | 'color' | 'updatedBy'>
+    Pick<
+      ResidentRow,
+      'displayName' | 'kind' | 'birthYear' | 'usualBedroom' | 'photo' | 'color' | 'customFields' | 'updatedBy'
+    >
   >,
 ): Promise<ResidentRow | null> {
   const [row] = await tx
