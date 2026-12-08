@@ -16,6 +16,8 @@ import { redactRequestUrl } from './http/redact.js';
 import { MemoryStore, ValkeyStore, type KeyValueStore } from './infra/kv.js';
 import { backupRoutes } from './modules/backup/routes.js';
 import { createBackupService } from './modules/backup/service.js';
+import { billingRoutes } from './modules/billing/routes.js';
+import { createBillingService } from './modules/billing/service.js';
 import { brandingRoutes } from './modules/branding/routes.js';
 import { createBrandingService } from './modules/branding/service.js';
 import { calendarRoutes } from './modules/calendar/routes.js';
@@ -115,6 +117,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     void emitChange(hub, notice);
   };
   const tenancy = createTenancyService(db);
+  const billing = createBillingService(db);
   const branding = createBrandingService(db, tenancy);
   const backup = createBackupService(db);
   const house = createHouseService(db, () => new Date(), emit);
@@ -270,6 +273,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(notificationRoutes, { notifications });
   await app.register(newsRoutes, { news });
   await app.register(tenancyRoutes, { tenancy });
+  await app.register(billingRoutes, { billing });
   await app.register(houseRoutes, { house });
   await app.register(inventoryRoutes, { inventory });
   await app.register(kitchenRoutes, { kitchen });

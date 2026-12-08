@@ -1,6 +1,7 @@
 export * from './access.js';
 export * from './auth.js';
 export * from './backup.js';
+export * from './billing.js';
 export * from './branding.js';
 export * from './calendar.js';
 export * from './ics.js';

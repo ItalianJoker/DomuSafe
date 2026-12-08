@@ -211,6 +211,8 @@ function unusedApi(partial: Partial<DomusafeApi>): DomusafeApi {
     revokePublication: fail,
     listPublicationReadings: fail,
     getBranding: fail,
+    getBillingStatus: fail,
+    startBillingTrial: fail,
     putBranding: fail,
     getPublicHousePage: fail,
     getPublicRescueSheet: fail,
