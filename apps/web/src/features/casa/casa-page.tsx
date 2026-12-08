@@ -106,7 +106,12 @@ export function CasaPage(props: {
       ) : null}
       {active === 'inventory' ? (
         <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
-          <InventoryPanel familyId={props.familyId} houseId={props.houseId} canWrite={canWriteGuest} />
+          <InventoryPanel
+            familyId={props.familyId}
+            houseId={props.houseId}
+            canWrite={canWriteGuest}
+            tier={plan}
+          />
         </Suspense>
       ) : null}
       {active === 'automation' ? (

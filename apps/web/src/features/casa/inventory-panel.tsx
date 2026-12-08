@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useId, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import type {
+  CustomFieldsValues,
   InventoryFilterNode,
   InventoryItem,
   InventorySearchHit,
@@ -13,11 +14,13 @@ import type {
   UpdateRoomRequest,
 } from '@domusafe/contracts';
 import { SAVED_FILTER_PIN_LIMIT } from '@domusafe/contracts';
+import type { PlanTier } from '@domusafe/plans';
 import { useApi } from '@/components/api-context.js';
 import { Field } from '@/components/shell/page.js';
 import { Button } from '@/components/ui/button.js';
 import { Input } from '@/components/ui/input.js';
 import { Textarea } from '@/components/ui/textarea.js';
+import { CustomFieldsValuesEditor } from '@/features/custom-fields/values-editor.js';
 import { problemText } from '@/lib/copy.js';
 import {
   inventoryFilterSearchQuery,
@@ -190,6 +193,7 @@ export function InventoryPanel(props: {
   readonly familyId: string;
   readonly houseId: string;
   readonly canWrite: boolean;
+  readonly tier: PlanTier;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -535,6 +539,8 @@ export function InventoryPanel(props: {
 
             {props.canWrite ? (
               <RoomForm
+                familyId={props.familyId}
+                tier={props.tier}
                 onSave={async (input) => {
                   await api.createRoom(
                     props.familyId,
@@ -572,6 +578,8 @@ export function InventoryPanel(props: {
 
             {selectedRoom === null ? null : (
               <RoomDetail
+                familyId={props.familyId}
+                tier={props.tier}
                 room={selectedRoom}
                 units={roomUnits}
                 items={roomItems}
@@ -632,11 +640,19 @@ export function InventoryPanel(props: {
 }
 
 function RoomForm(props: {
-  readonly onSave: (input: { name: string; kind: RoomKind; notes: string | null }) => Promise<void>;
+  readonly familyId: string;
+  readonly tier: PlanTier;
+  readonly onSave: (input: {
+    name: string;
+    kind: RoomKind;
+    notes: string | null;
+    customFields?: CustomFieldsValues;
+  }) => Promise<void>;
 }) {
   const [name, setName] = useState('');
   const [kind, setKind] = useState<RoomKind>('other');
   const [notes, setNotes] = useState('');
+  const [customFields, setCustomFields] = useState<CustomFieldsValues>({});
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -648,10 +664,16 @@ function RoomForm(props: {
     setPending(true);
     setError(null);
     try {
-      await props.onSave({ name: name.trim(), kind, notes: blank(notes) });
+      await props.onSave({
+        name: name.trim(),
+        kind,
+        notes: blank(notes),
+        ...(Object.keys(customFields).length > 0 ? { customFields } : {}),
+      });
       setName('');
       setNotes('');
       setKind('other');
+      setCustomFields({});
     } catch (cause) {
       setError(problemText(cause));
     } finally {
@@ -696,6 +718,14 @@ function RoomForm(props: {
           onChange={(event) => setNotes(event.target.value)}
         />
       </Field>
+      <CustomFieldsValuesEditor
+        familyId={props.familyId}
+        tier={props.tier}
+        module="rooms"
+        values={customFields}
+        onChange={setCustomFields}
+        disabled={pending}
+      />
       {error === null ? null : (
         <p role="alert" className="text-[13px] text-destructive">
           {error}
@@ -709,6 +739,8 @@ function RoomForm(props: {
 }
 
 function RoomDetail(props: {
+  readonly familyId: string;
+  readonly tier: PlanTier;
   readonly room: Room;
   readonly units: readonly StorageUnit[];
   readonly items: readonly InventoryItem[];
@@ -755,12 +787,14 @@ function RoomDetail(props: {
   const [name, setName] = useState(props.room.name);
   const [kind, setKind] = useState<RoomKind>(props.room.kind);
   const [notes, setNotes] = useState(props.room.notes ?? '');
+  const [customFields, setCustomFields] = useState<CustomFieldsValues>(props.room.customFields);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setName(props.room.name);
     setKind(props.room.kind);
     setNotes(props.room.notes ?? '');
+    setCustomFields(props.room.customFields);
   }, [props.room]);
 
   async function saveRoom(event: SubmitEvent<HTMLFormElement>): Promise<void> {
@@ -768,7 +802,12 @@ function RoomDetail(props: {
     setPending(true);
     setError(null);
     try {
-      await props.onUpdateRoom({ name: name.trim(), kind, notes: blank(notes) });
+      await props.onUpdateRoom({
+        name: name.trim(),
+        kind,
+        notes: blank(notes),
+        customFields,
+      });
     } catch (cause) {
       setError(problemText(cause));
     } finally {
@@ -815,6 +854,14 @@ function RoomDetail(props: {
               onChange={(event) => setNotes(event.target.value)}
             />
           </Field>
+          <CustomFieldsValuesEditor
+            familyId={props.familyId}
+            tier={props.tier}
+            module="rooms"
+            values={customFields}
+            onChange={setCustomFields}
+            disabled={pending}
+          />
           {error === null ? null : (
             <p role="alert" className="text-[13px] text-destructive">
               {error}

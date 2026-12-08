@@ -114,10 +114,7 @@ function envelopeOf(sealed: Sealed | null | undefined): {
   };
 }
 
-function pageOf(
-  rows: repo.DefinitionRow[],
-  limit: number,
-): Page<CustomFieldDefinition> {
+function pageOf(rows: repo.DefinitionRow[], limit: number): Page<CustomFieldDefinition> {
   const hasMore = rows.length > limit;
   const slice = hasMore ? rows.slice(0, limit) : rows;
   const last = slice.at(-1);
@@ -247,10 +244,7 @@ export function createCustomFieldsService(db: Database): CustomFieldsService {
           if (current === null) {
             throw new ProblemError('not_found');
           }
-          const envelope =
-            patch.sealed === undefined
-              ? undefined
-              : envelopeOf(patch.sealed);
+          const envelope = patch.sealed === undefined ? undefined : envelopeOf(patch.sealed);
           const updated = await repo.updateDefinition(
             tx,
             { familyId: tenant.familyId, definitionId, expectedVersion },

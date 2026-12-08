@@ -28,10 +28,7 @@ import {
 import { recordAudit, recordRevision, withContext, type Database, type Transaction } from '@domusafe/db';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
-import {
-  listActiveDefinitions,
-  resolveCustomFieldsWrite,
-} from '../custom-fields/validate.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import { importRecipeFromUrl } from './import-url.js';
 import * as repo from './repository.js';
 
@@ -139,7 +136,7 @@ function recipeView(row: repo.RecipeRow): Recipe {
     tags: row.tags,
     sourceUrl: row.sourceUrl,
     sourceName: row.sourceName,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -258,7 +255,7 @@ function pantryView(row: repo.PantryItemRow): PantryItem {
     storageUnitId: row.storageUnitId,
     expiryDate: row.expiryDate,
     minQuantity: optionalPantryQuantityOf(row.minQuantity),
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

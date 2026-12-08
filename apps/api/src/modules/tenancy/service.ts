@@ -26,10 +26,7 @@ import { PLAN_DEFINITIONS, checkLimit, effectivePlan, type EffectivePlan } from 
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import { definedOnly } from '../../lib/objects.js';
 import type { AuthenticatedAccount, TenantContext } from '../../types.js';
-import {
-  listActiveDefinitions,
-  resolveCustomFieldsWrite,
-} from '../custom-fields/validate.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import * as repo from './repository.js';
 import { isReduction, normalizeMembershipChange } from './policy.js';
 
@@ -86,7 +83,7 @@ function houseView(row: repo.HouseRow): House {
     country: row.country,
     sortOrder: row.sortOrder,
     planLocked: row.planLockedAt !== null,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

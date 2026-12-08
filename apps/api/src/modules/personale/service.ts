@@ -33,10 +33,7 @@ import { recordAudit, recordRevision, withContext, type Database, type Transacti
 import { checkLimit } from '@domusafe/plans';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
-import {
-  listActiveDefinitions,
-  resolveCustomFieldsWrite,
-} from '../custom-fields/validate.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import * as repo from './repository.js';
 
 /** One page of a list. */
@@ -145,7 +142,7 @@ function residentView(row: repo.ResidentRow, houseIds: readonly string[]): Resid
     color: row.color.trim(),
     houseIds: [...houseIds],
     planLocked: row.planLockedAt !== null,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

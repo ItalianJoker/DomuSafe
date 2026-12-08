@@ -7,6 +7,8 @@ import {
   familyListSchema,
   familySchema,
   formatEtag,
+  customFieldDefinitionPageSchema,
+  customFieldDefinitionSchema,
   ownershipTransferListSchema,
   ownershipTransferSchema,
   reauthenticateResponseSchema,
@@ -122,10 +124,13 @@ import {
   type CreateOwnershipTransferRequest,
   type Family,
   type FamilyBranding,
+  type CreateCustomFieldDefinitionRequest,
+  type CustomFieldDefinition,
   type OwnershipTransfer,
   type OwnershipTransferList,
   type ReauthenticateRequest,
   type ReauthenticateResponse,
+  type UpdateCustomFieldDefinitionRequest,
   type StartTrialResponse,
   type GuideEntry,
   type GuestView,
@@ -1855,6 +1860,47 @@ export interface DomusafeApi {
     idempotencyKey: string,
   ): Promise<FamilyBranding | null>;
   /**
+   * Lists custom field definitions of the family.
+   *
+   * Preconditions: Premium (or trial) and `custom_fields.manage`.
+   * Postconditions: includes archived rows when requested by the API default list.
+   * Data contract: class C labels in clear text.
+   *
+   * @param familyId - Family id.
+   * @returns Definitions.
+   */
+  listCustomFields(familyId: string): Promise<CustomFieldDefinition[]>;
+  /**
+   * Creates a custom field definition.
+   *
+   * @param familyId - Family id.
+   * @param body - Definition body with client UUIDv7.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The created definition.
+   */
+  createCustomField(
+    familyId: string,
+    body: CreateCustomFieldDefinitionRequest,
+    idempotencyKey: string,
+  ): Promise<CustomFieldDefinition>;
+  /**
+   * Updates or archives a custom field definition.
+   *
+   * @param familyId - Family id.
+   * @param definitionId - Definition id.
+   * @param version - Expected version.
+   * @param body - Patch.
+   * @param idempotencyKey - UUID for this attempt.
+   * @returns The updated definition.
+   */
+  updateCustomField(
+    familyId: string,
+    definitionId: string,
+    version: number,
+    body: UpdateCustomFieldDefinitionRequest,
+    idempotencyKey: string,
+  ): Promise<CustomFieldDefinition>;
+  /**
    * Public house page. No session is required.
    *
    * Preconditions: `deviceLabel` is a closed label, or null when the browser did not send one.
@@ -2574,7 +2620,7 @@ export function createApi(options: ApiOptions = {}): DomusafeApi {
     async createShutoff(familyId, houseId, body, idempotencyKey) {
       const result = await client.POST('/api/v1/families/{familyId}/houses/{houseId}/shutoffs', {
         params: { path: { familyId, houseId } },
-        body,
+        body: body as components['schemas']['CreateShutoffRequestInput'],
         headers: { [HEADERS.idempotencyKey]: idempotencyKey },
       });
       return unwrap(shutoffSchema, result);
@@ -3883,6 +3929,37 @@ export function createApi(options: ApiOptions = {}): DomusafeApi {
         },
       });
       return (await unwrap(familyBrandingResponseSchema, result)).branding;
+    },
+    listCustomFields(familyId) {
+      return collect((cursor) =>
+        client
+          .GET('/api/v1/families/{familyId}/custom-fields', {
+            params: {
+              path: { familyId },
+              query: { limit: 200, includeArchived: true, ...(cursor === undefined ? {} : { cursor }) },
+            },
+          })
+          .then((result) => unwrap(customFieldDefinitionPageSchema, result)),
+      );
+    },
+    async createCustomField(familyId, body, idempotencyKey) {
+      const result = await client.POST('/api/v1/families/{familyId}/custom-fields', {
+        params: { path: { familyId } },
+        body: body as components['schemas']['CreateCustomFieldDefinitionRequestInput'],
+        headers: { [HEADERS.idempotencyKey]: idempotencyKey },
+      });
+      return unwrap(customFieldDefinitionSchema, result);
+    },
+    async updateCustomField(familyId, definitionId, version, body, idempotencyKey) {
+      const result = await client.PATCH('/api/v1/families/{familyId}/custom-fields/{definitionId}', {
+        params: { path: { familyId, definitionId } },
+        body: body as components['schemas']['UpdateCustomFieldDefinitionRequestInput'],
+        headers: {
+          [HEADERS.idempotencyKey]: idempotencyKey,
+          [HEADERS.ifMatch]: formatEtag(version),
+        },
+      });
+      return unwrap(customFieldDefinitionSchema, result);
     },
     async listPublicationReadings(familyId, houseId) {
       const result = await client.GET('/api/v1/families/{familyId}/houses/{houseId}/publication-readings', {

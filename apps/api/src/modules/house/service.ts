@@ -37,10 +37,7 @@ import { fromBase64Url, toBase64Url } from '@domusafe/crypto';
 import { recordAudit, recordRevision, withContext, type Database, type Transaction } from '@domusafe/db';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
-import {
-  listActiveDefinitions,
-  resolveCustomFieldsWrite,
-} from '../custom-fields/validate.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import type { ChangeEmitter } from '../sync/emit.js';
 import * as repo from './repository.js';
 
@@ -186,7 +183,7 @@ function guideView(row: repo.GuideEntryRow): GuideEntry {
     body: row.body,
     sortOrder: row.sortOrder,
     sealed: sealedOf(row),
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -202,7 +199,7 @@ function shutoffView(row: repo.ShutoffRow): Shutoff {
     location: row.location,
     instructions: row.instructions,
     visibleToGuests: row.visibleToGuests,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -241,7 +238,7 @@ function contactView(row: repo.ContactRow): Contact {
     notes: row.notes,
     rating: row.rating,
     visibleToGuests: row.visibleToGuests,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -267,7 +264,7 @@ function utilityView(row: repo.UtilityRow): Utility {
     notes: row.notes,
     templateId: row.templateId,
     sealed: sealedOf(row),
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -344,7 +341,7 @@ function maintenanceView(row: repo.MaintenanceRow): MaintenanceTask {
     lastDoneOn: row.lastDoneOn,
     estimatedCost: money(row.estimatedCostMinor, row.currency),
     active: row.active,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

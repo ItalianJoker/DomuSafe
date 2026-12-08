@@ -1,12 +1,5 @@
 import { z } from 'zod';
-import {
-  instantSchema,
-  moneySchema,
-  pageSchema,
-  sealedSchema,
-  uuidSchema,
-  uuidV7Schema,
-} from './common.js';
+import { instantSchema, moneySchema, pageSchema, sealedSchema, uuidSchema, uuidV7Schema } from './common.js';
 
 /** Modules that store class-C values in a `custom_fields` jsonb column. */
 export const CUSTOM_FIELD_MODULES = [
@@ -157,7 +150,7 @@ export const createCustomFieldDefinitionRequestSchema = z
         path: ['options'],
       });
     }
-    if (!needsOptions && value.options != null) {
+    if (!needsOptions && value.options !== undefined && value.options !== null) {
       ctx.addIssue({
         code: 'custom',
         message: 'Options are only for select fields',
@@ -167,9 +160,7 @@ export const createCustomFieldDefinitionRequestSchema = z
   })
   .meta({ id: 'CreateCustomFieldDefinitionRequest' });
 /** Body of `POST /families/{familyId}/custom-fields`. */
-export type CreateCustomFieldDefinitionRequest = z.infer<
-  typeof createCustomFieldDefinitionRequestSchema
->;
+export type CreateCustomFieldDefinitionRequest = z.infer<typeof createCustomFieldDefinitionRequestSchema>;
 
 /** Body of `PATCH /families/{familyId}/custom-fields/{definitionId}`. */
 export const updateCustomFieldDefinitionRequestSchema = z
@@ -186,9 +177,7 @@ export const updateCustomFieldDefinitionRequestSchema = z
   .refine((value) => Object.keys(value).length > 0, 'At least one field is required')
   .meta({ id: 'UpdateCustomFieldDefinitionRequest' });
 /** Body of `PATCH /families/{familyId}/custom-fields/{definitionId}`. */
-export type UpdateCustomFieldDefinitionRequest = z.infer<
-  typeof updateCustomFieldDefinitionRequestSchema
->;
+export type UpdateCustomFieldDefinitionRequest = z.infer<typeof updateCustomFieldDefinitionRequestSchema>;
 
 /** Query of `GET /families/{familyId}/custom-fields`. */
 export const customFieldDefinitionListQuerySchema = z
@@ -306,14 +295,15 @@ export function validateCustomFieldValue(
       return null;
     }
     case 'multi_select': {
-      if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+      if (!Array.isArray(value) || !value.every((entry): entry is string => typeof entry === 'string')) {
         return `Field ${definition.fieldKey} must be a list of options`;
       }
+      const selected: readonly string[] = value;
       const allowed = new Set(definition.options ?? []);
-      if (value.some((entry) => !allowed.has(entry))) {
+      if (selected.some((entry) => !allowed.has(entry))) {
         return `Field ${definition.fieldKey} must be a list of options`;
       }
-      if (definition.required && value.length === 0) {
+      if (definition.required && selected.length === 0) {
         return `Field ${definition.fieldKey} is required`;
       }
       return null;

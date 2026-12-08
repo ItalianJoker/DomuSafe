@@ -17,6 +17,7 @@ function shutoff(kind: Shutoff['kind'], location: string, id: string): Shutoff {
     location,
     instructions: '',
     visibleToGuests: true,
+    customFields: {},
     version: 1,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',

@@ -134,9 +134,7 @@ export async function findDefinition(
   const [row] = await tx
     .select()
     .from(customFieldDefinitions)
-    .where(
-      and(eq(customFieldDefinitions.familyId, familyId), eq(customFieldDefinitions.id, definitionId)),
-    );
+    .where(and(eq(customFieldDefinitions.familyId, familyId), eq(customFieldDefinitions.id, definitionId)));
   return row ?? null;
 }
 

@@ -23,10 +23,7 @@ import {
 import { recordAudit, recordRevision, withContext, type Database, type Transaction } from '@domusafe/db';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
-import {
-  listActiveDefinitions,
-  resolveCustomFieldsWrite,
-} from '../custom-fields/validate.js';
+import { listActiveDefinitions, resolveCustomFieldsWrite } from '../custom-fields/validate.js';
 import * as repo from './repository.js';
 
 /** One page of a list. */
@@ -124,7 +121,7 @@ function roomView(row: repo.RoomRow): Room {
     photoDayStorageRef: row.photoDayStorageRef,
     photoEveningStorageRef: row.photoEveningStorageRef,
     photoLightsOffStorageRef: row.photoLightsOffStorageRef,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -173,7 +170,7 @@ function itemView(row: repo.InventoryItemRow): InventoryItem {
     photoDataUrl: row.photoDataUrl,
     receiptCaption: row.receiptCaption,
     receiptDataUrl: row.receiptDataUrl,
-    customFields: row.customFields ?? {},
+    customFields: row.customFields,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
