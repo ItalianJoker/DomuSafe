@@ -357,7 +357,12 @@ function linkProps(
       readonly search: { readonly tab: 'technical' } | { readonly tab: 'utilities' };
     }
   | {
-      readonly to: '/f/$familyId/c/$houseId/personale' | '/f/$familyId/c/$houseId/cassaforte';
+      readonly to: '/f/$familyId/c/$houseId/personale';
+      readonly params: { readonly familyId: string; readonly houseId: string };
+      readonly search: { readonly tab: 'card' };
+    }
+  | {
+      readonly to: '/f/$familyId/c/$houseId/cassaforte';
       readonly params: { readonly familyId: string; readonly houseId: string };
     } {
   const params = { familyId, houseId } as const;
@@ -376,7 +381,7 @@ function linkProps(
         search: { tab: 'utilities' },
       };
     case 'personale':
-      return { to: '/f/$familyId/c/$houseId/personale', params };
+      return { to: '/f/$familyId/c/$houseId/personale', params, search: { tab: 'card' } };
     case 'cassaforte':
       return { to: '/f/$familyId/c/$houseId/cassaforte', params };
   }

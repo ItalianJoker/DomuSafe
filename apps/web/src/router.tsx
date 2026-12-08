@@ -17,6 +17,7 @@ import type { House, Me } from '@domusafe/contracts';
 import { ApiProblem, type DomusafeApi } from '@/lib/api.js';
 import { pickFamilyId, pickHouseId } from '@/lib/entry.js';
 import { housesQuery, meQuery } from '@/lib/queries.js';
+import { stringSearchParams } from '@/lib/route-search.js';
 import type { SessionClient } from '@/lib/session.js';
 import { applyTheme } from '@/lib/theme.js';
 import { m } from '@/paraglide/messages.js';
@@ -313,12 +314,8 @@ const successionRoute = createRoute({
 const casaRoute = createRoute({
   getParentRoute: () => houseRoute,
   path: '/casa',
-  validateSearch: (search: Record<string, unknown>): { readonly tab?: string } => {
-    if (typeof search.tab === 'string' && search.tab.length > 0) {
-      return { tab: search.tab };
-    }
-    return {};
-  },
+  validateSearch: (search: Record<string, unknown>): { readonly tab?: string } =>
+    stringSearchParams(search, ['tab']),
   component: function CasaFrame() {
     const { me, houses } = houseRoute.useRouteContext();
     const { familyId, houseId } = houseRoute.useParams();
@@ -339,12 +336,21 @@ const casaRoute = createRoute({
 const personalRoute = createRoute({
   getParentRoute: () => houseRoute,
   path: '/personale',
+  validateSearch: (search: Record<string, unknown>): { readonly tab?: string; readonly resident?: string } =>
+    stringSearchParams(search, ['tab', 'resident']),
   component: function PersonalFrame() {
     const { me } = houseRoute.useRouteContext();
     const { familyId, houseId } = houseRoute.useParams();
+    const search = personalRoute.useSearch();
     return (
       <Suspended>
-        <PersonalePage me={me} familyId={familyId} houseId={houseId} />
+        <PersonalePage
+          me={me}
+          familyId={familyId}
+          houseId={houseId}
+          {...(search.tab === undefined ? {} : { initialTab: search.tab })}
+          {...(search.resident === undefined ? {} : { initialResidentId: search.resident })}
+        />
       </Suspended>
     );
   },

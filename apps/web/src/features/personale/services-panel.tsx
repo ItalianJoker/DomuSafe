@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input.js';
 import { problemText } from '@/lib/copy.js';
 import { phoneLinesQuery, residentsQuery, subscriptionsQuery, vehiclesQuery } from '@/lib/queries.js';
 import { m } from '@/paraglide/messages.js';
+import { resolveResidentId } from './model.js';
+import { ResidentPicker } from './resident-picker.js';
 
 /**
  * Mobile plan, personal subscriptions and vehicle deadlines of the selected person.
@@ -22,15 +24,27 @@ export function ServicesPanel(props: {
   readonly familyId: string;
   readonly houseId: string;
   readonly canWrite: boolean;
+  readonly initialResidentId?: string;
 }) {
   const api = useApi();
   const people = useQuery(residentsQuery(api, props.familyId, props.houseId));
-  const resident = people.data?.[0];
-  if (resident === undefined) {
+  const [selected, setSelected] = useState<string | null>(props.initialResidentId ?? null);
+  const residentId = resolveResidentId(people.data ?? [], selected);
+  const resident = people.data?.find((item) => item.id === residentId);
+  if ((people.data?.length ?? 0) === 0) {
     return <p className="text-[13px] text-muted-foreground">{m.personaleNone()}</p>;
+  }
+  if (resident === undefined || residentId === null) {
+    return <p className="text-[13px] text-muted-foreground">{m.loading()}</p>;
   }
   return (
     <div className="grid max-w-xl gap-8">
+      <ResidentPicker
+        people={people.data ?? []}
+        value={residentId}
+        onChange={setSelected}
+        fieldId="services-pick"
+      />
       <PhoneBlock
         familyId={props.familyId}
         residentId={resident.id}

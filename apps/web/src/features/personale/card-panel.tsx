@@ -20,6 +20,7 @@ import {
   linesToList,
   listToLines,
   mobilityLabel,
+  resolveResidentId,
 } from './model.js';
 import { compressPhoto } from './photo.js';
 
@@ -52,12 +53,13 @@ export function CardPanel(props: {
   readonly houseId: string;
   readonly plan: PlanTier;
   readonly canWrite: boolean;
+  readonly initialResidentId?: string;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const people = useQuery(residentsQuery(api, props.familyId, props.houseId));
-  const [selected, setSelected] = useState<string | null>(null);
-  const residentId = selected ?? people.data?.[0]?.id ?? null;
+  const [selected, setSelected] = useState<string | null>(props.initialResidentId ?? null);
+  const residentId = resolveResidentId(people.data ?? [], selected);
   const rescue = useQuery({
     ...rescueQuery(api, props.familyId, residentId ?? ''),
     enabled: residentId !== null,

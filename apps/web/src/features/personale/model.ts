@@ -24,6 +24,37 @@ export const PERSONALE_TABS = [
 export type PersonaleTab = (typeof PERSONALE_TABS)[number];
 
 /**
+ * Whether a query value is a Personale tab id.
+ *
+ * @param value - Raw search value.
+ * @returns True when it matches {@link PersonaleTab}.
+ */
+export function isPersonaleTab(value: string): value is PersonaleTab {
+  return (PERSONALE_TABS as readonly string[]).includes(value);
+}
+
+/**
+ * Picks the resident to edit: an explicit selection when still present, otherwise the first.
+ *
+ * Preconditions: `people` is the house resident list (may be empty).
+ * Postconditions: the returned id is in `people`, or null when the list is empty.
+ * Data contract: `selected` may be a deep-link id that is ignored when missing.
+ *
+ * @param people - Residents of the open house.
+ * @param selected - Explicit pick, or null to fall back.
+ * @returns The active resident id, or null.
+ */
+export function resolveResidentId(
+  people: readonly { readonly id: string }[],
+  selected: string | null,
+): string | null {
+  if (selected !== null && people.some((person) => person.id === selected)) {
+    return selected;
+  }
+  return people[0]?.id ?? null;
+}
+
+/**
  * Tabs a role may open. Premium gates sit inside the tax and account tabs.
  * «Chi sono» and the parameters diary follow health permissions.
  * The relationship notebook follows `care.relationships` (own entries).

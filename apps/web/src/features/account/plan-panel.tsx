@@ -4,7 +4,8 @@ import type { BillingStatus, Me } from '@domusafe/contracts';
 import { useApi } from '@/components/api-context.js';
 import { Button } from '@/components/ui/button.js';
 import { planText, problemText } from '@/lib/copy.js';
-import { billingQuery, meKey } from '@/lib/queries.js';
+import { billingQuery } from '@/lib/billing-query.js';
+import { meKey } from '@/lib/queries.js';
 import { roleAllows } from '@/lib/permissions.js';
 import { m } from '@/paraglide/messages.js';
 
