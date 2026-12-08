@@ -2296,7 +2296,7 @@ export function createApi(options: ApiOptions = {}): DomusafeApi {
     },
     async reauthenticate(body) {
       const result = await client.POST('/api/v1/me/reauthenticate', {
-        body,
+        body: body.password === undefined ? {} : { password: body.password },
       });
       return unwrap(reauthenticateResponseSchema, result);
     },

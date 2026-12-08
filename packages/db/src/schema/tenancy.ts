@@ -183,7 +183,6 @@ export const invitations = pgTable('invitations', {
   revokedAt: instant('revoked_at'),
 });
 
-
 /** Pending or decided transfer of family ownership (phase 2 §6.2). */
 export const ownershipTransfers = pgTable('ownership_transfers', {
   id: uuid('id')
