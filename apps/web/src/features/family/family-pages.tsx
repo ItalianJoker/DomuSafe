@@ -25,6 +25,11 @@ const CalendarPanel = lazy(async () => {
   return { default: module.CalendarPanel };
 });
 
+const OwnershipPanel = lazy(async () => {
+  const module = await import('./ownership-panel.js');
+  return { default: module.OwnershipPanel };
+});
+
 const EMPTY_CREATE: FamilyFormValues = {
   name: '',
   timezone: 'Europe/Rome',
@@ -348,6 +353,10 @@ export function FamilyPage(props: { readonly me: Me; readonly familyId: string; 
           canInviteMembers={canInviteMembers}
         />
       ) : null}
+
+      <Suspense fallback={<p className="text-[13px] text-muted-foreground">{m.loading()}</p>}>
+        <OwnershipPanel me={props.me} familyId={props.familyId} />
+      </Suspense>
 
       <div>
         <h2 className="text-[13px] font-medium">

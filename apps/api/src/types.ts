@@ -39,6 +39,8 @@ declare module 'fastify' {
     planFeature?: PlanFeature;
     /** Requires and honours `Idempotency-Key` (phase 3 §2.2). */
     idempotent?: boolean;
+    /** Requires a recent `POST /me/reauthenticate` on the current session (phase 3 §4). */
+    requiresReauth?: boolean;
   }
 
   interface FastifyRequest {

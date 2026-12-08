@@ -329,3 +329,11 @@ export const haZoneAlarmStateEnum = pgEnum('ha_zone_alarm_state', [
 
 /** Lifecycle of a temporary smart-lock code. */
 export const haLockCodeStatusEnum = pgEnum('ha_lock_code_status', ['active', 'revoked', 'expired']);
+
+/** Lifecycle of a family ownership transfer. */
+export const ownershipTransferStatusEnum = pgEnum('ownership_transfer_status', [
+  'pending',
+  'accepted',
+  'cancelled',
+  'expired',
+]);

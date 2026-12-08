@@ -1,4 +1,5 @@
 import {
+  authAccounts,
   authUsers,
   families,
   houses,
@@ -6,11 +7,12 @@ import {
   membershipHouses,
   membershipResidents,
   memberships,
+  ownershipTransfers,
   premiumTrials,
   scopeKeyGrants,
   type Transaction,
 } from '@domusafe/db';
-import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 /** Family row. */
 export type FamilyRow = typeof families.$inferSelect;
@@ -27,6 +29,12 @@ export interface MemberRow {
 export interface TrialRow {
   readonly startedAt: Date;
   readonly endsAt: Date;
+}
+/** Ownership transfer row with display names. */
+export interface OwnershipTransferRow {
+  readonly transfer: typeof ownershipTransfers.$inferSelect;
+  readonly fromDisplayName: string;
+  readonly toDisplayName: string;
 }
 
 /**
@@ -466,4 +474,271 @@ export async function revokeGrantsAndFlagRotation(
     .set({ rotationRequiredAt: sql`now()` })
     .where(and(eq(keyScopes.familyId, familyId), inArray(keyScopes.id, scopeIds)));
   return scopeIds.length;
+}
+
+/**
+ * Reads an active membership by account id inside a family.
+ *
+ * @param tx - Transaction with the family context.
+ * @param familyId - Family id.
+ * @param accountId - Account id.
+ * @returns The member, or `null`.
+ */
+export async function findMemberByAccount(
+  tx: Transaction,
+  familyId: string,
+  accountId: string,
+): Promise<MemberRow | null> {
+  const [row] = await tx
+    .select({ membership: memberships, displayName: authUsers.name })
+    .from(memberships)
+    .innerJoin(authUsers, eq(authUsers.id, memberships.accountId))
+    .where(
+      and(
+        eq(memberships.familyId, familyId),
+        eq(memberships.accountId, accountId),
+        eq(memberships.status, 'active'),
+      ),
+    );
+  if (row === undefined) {
+    return null;
+  }
+  const scopes = await scopesOf(tx, [row.membership.id]);
+  return {
+    membership: row.membership,
+    displayName: row.displayName,
+    houseIds: scopes.houses.get(row.membership.id) ?? [],
+    residentIds: scopes.residents.get(row.membership.id) ?? [],
+  };
+}
+
+/**
+ * Whether an account has two-factor enabled (Better Auth `auth_users.two_factor_enabled`).
+ *
+ * @param tx - Transaction.
+ * @param accountId - Account id.
+ * @returns `true` when two-factor is enabled.
+ */
+export async function accountHasTwoFactor(tx: Transaction, accountId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ twoFactorEnabled: authUsers.twoFactorEnabled })
+    .from(authUsers)
+    .where(eq(authUsers.id, accountId));
+  return row?.twoFactorEnabled === true;
+}
+
+/**
+ * Whether an account can sign in with a password.
+ *
+ * @param tx - Transaction.
+ * @param accountId - Account id.
+ * @returns `true` when a credential provider link exists.
+ */
+export async function accountHasPasswordCredential(tx: Transaction, accountId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: authAccounts.id })
+    .from(authAccounts)
+    .where(and(eq(authAccounts.userId, accountId), eq(authAccounts.providerId, 'credential')))
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * Lists ownership transfers of a family, newest first (pending first via status order in the service).
+ *
+ * @param tx - Transaction with the family context.
+ * @param familyId - Family id.
+ * @returns Transfers with display names.
+ */
+export async function listOwnershipTransfers(
+  tx: Transaction,
+  familyId: string,
+): Promise<OwnershipTransferRow[]> {
+  const rows = await tx
+    .select()
+    .from(ownershipTransfers)
+    .where(eq(ownershipTransfers.familyId, familyId))
+    .orderBy(desc(ownershipTransfers.createdAt), desc(ownershipTransfers.id));
+  const named: OwnershipTransferRow[] = [];
+  for (const row of rows) {
+    const [fromRow] = await tx
+      .select({ name: authUsers.name })
+      .from(authUsers)
+      .where(eq(authUsers.id, row.fromAccountId));
+    const [toRow] = await tx
+      .select({ name: authUsers.name })
+      .from(authUsers)
+      .where(eq(authUsers.id, row.toAccountId));
+    named.push({
+      transfer: row,
+      fromDisplayName: fromRow?.name ?? '',
+      toDisplayName: toRow?.name ?? '',
+    });
+  }
+  return named;
+}
+
+/**
+ * Reads the pending ownership transfer of a family, if any.
+ *
+ * @param tx - Transaction with the family context.
+ * @param familyId - Family id.
+ * @returns The pending transfer, or `null`.
+ */
+export async function findPendingOwnershipTransfer(
+  tx: Transaction,
+  familyId: string,
+): Promise<OwnershipTransferRow | null> {
+  const [row] = await tx
+    .select()
+    .from(ownershipTransfers)
+    .where(and(eq(ownershipTransfers.familyId, familyId), eq(ownershipTransfers.status, 'pending')))
+    .limit(1);
+  if (row === undefined) {
+    return null;
+  }
+  const [fromRow] = await tx
+    .select({ name: authUsers.name })
+    .from(authUsers)
+    .where(eq(authUsers.id, row.fromAccountId));
+  const [toRow] = await tx
+    .select({ name: authUsers.name })
+    .from(authUsers)
+    .where(eq(authUsers.id, row.toAccountId));
+  return {
+    transfer: row,
+    fromDisplayName: fromRow?.name ?? '',
+    toDisplayName: toRow?.name ?? '',
+  };
+}
+
+/**
+ * Reads one ownership transfer of a family.
+ *
+ * @param tx - Transaction with the family context.
+ * @param familyId - Family id.
+ * @param transferId - Transfer id.
+ * @returns The transfer, or `null`.
+ */
+export async function findOwnershipTransfer(
+  tx: Transaction,
+  familyId: string,
+  transferId: string,
+): Promise<OwnershipTransferRow | null> {
+  const [row] = await tx
+    .select()
+    .from(ownershipTransfers)
+    .where(and(eq(ownershipTransfers.familyId, familyId), eq(ownershipTransfers.id, transferId)));
+  if (row === undefined) {
+    return null;
+  }
+  const [fromRow] = await tx
+    .select({ name: authUsers.name })
+    .from(authUsers)
+    .where(eq(authUsers.id, row.fromAccountId));
+  const [toRow] = await tx
+    .select({ name: authUsers.name })
+    .from(authUsers)
+    .where(eq(authUsers.id, row.toAccountId));
+  return {
+    transfer: row,
+    fromDisplayName: fromRow?.name ?? '',
+    toDisplayName: toRow?.name ?? '',
+  };
+}
+
+/**
+ * Inserts a pending ownership transfer (seven-day expiry).
+ *
+ * @param tx - Transaction with the family context.
+ * @param values - Insert values.
+ * @returns The new row with display names.
+ */
+export async function insertOwnershipTransfer(
+  tx: Transaction,
+  values: {
+    familyId: string;
+    fromAccountId: string;
+    toAccountId: string;
+    createdBy: string;
+    expiresAt: Date;
+  },
+): Promise<OwnershipTransferRow> {
+  const [row] = await tx
+    .insert(ownershipTransfers)
+    .values({
+      familyId: values.familyId,
+      fromAccountId: values.fromAccountId,
+      toAccountId: values.toAccountId,
+      createdBy: values.createdBy,
+      expiresAt: values.expiresAt,
+      status: 'pending',
+    })
+    .returning();
+  if (row === undefined) {
+    throw new Error('Ownership transfer insert returned no row');
+  }
+  const loaded = await findOwnershipTransfer(tx, values.familyId, row.id);
+  if (loaded === null) {
+    throw new Error('Ownership transfer missing after insert');
+  }
+  return loaded;
+}
+
+/**
+ * Updates the status of an ownership transfer.
+ *
+ * @param tx - Transaction with the family context.
+ * @param target - Family and transfer id.
+ * @param patch - New status and optional decision instant.
+ * @returns The updated row, or `null` when not visible.
+ */
+export async function updateOwnershipTransfer(
+  tx: Transaction,
+  target: { familyId: string; transferId: string },
+  patch: { status: 'accepted' | 'cancelled' | 'expired'; decidedAt: Date },
+): Promise<OwnershipTransferRow | null> {
+  const [row] = await tx
+    .update(ownershipTransfers)
+    .set({
+      status: patch.status,
+      decidedAt: patch.decidedAt,
+      version: sql`${ownershipTransfers.version} + 1`,
+    })
+    .where(
+      and(
+        eq(ownershipTransfers.familyId, target.familyId),
+        eq(ownershipTransfers.id, target.transferId),
+        eq(ownershipTransfers.status, 'pending'),
+      ),
+    )
+    .returning();
+  if (row === undefined) {
+    return null;
+  }
+  return findOwnershipTransfer(tx, target.familyId, row.id);
+}
+
+/**
+ * Moves family ownership to another account (same transaction as accepting a transfer).
+ *
+ * @param tx - Transaction with the family context.
+ * @param familyId - Family id.
+ * @param newOwnerAccountId - Destination account (must already be an active admin).
+ * @returns The updated family, or `null` when not visible.
+ */
+export async function transferFamilyOwner(
+  tx: Transaction,
+  familyId: string,
+  newOwnerAccountId: string,
+): Promise<FamilyRow | null> {
+  const [row] = await tx
+    .update(families)
+    .set({
+      ownerAccountId: newOwnerAccountId,
+      version: sql`${families.version} + 1`,
+    })
+    .where(and(eq(families.id, familyId), isNull(families.deletedAt)))
+    .returning();
+  return row ?? null;
 }

@@ -6,6 +6,7 @@ import {
   kioskProfileEnum,
   memberRoleEnum,
   membershipStatusEnum,
+  ownershipTransferStatusEnum,
   planSourceEnum,
   planTierEnum,
   residentKindEnum,
@@ -180,6 +181,30 @@ export const invitations = pgTable('invitations', {
   usedAt: instant('used_at'),
   usedBy: uuid('used_by'),
   revokedAt: instant('revoked_at'),
+});
+
+
+/** Pending or decided transfer of family ownership (phase 2 §6.2). */
+export const ownershipTransfers = pgTable('ownership_transfers', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuidv7()`),
+  familyId: uuid('family_id')
+    .notNull()
+    .references(() => families.id, { onDelete: 'cascade' }),
+  fromAccountId: uuid('from_account_id')
+    .notNull()
+    .references(() => authUsers.id),
+  toAccountId: uuid('to_account_id')
+    .notNull()
+    .references(() => authUsers.id),
+  status: ownershipTransferStatusEnum('status').notNull().default('pending'),
+  expiresAt: instant('expires_at').notNull(),
+  decidedAt: instant('decided_at'),
+  version: integer('version').notNull().default(1),
+  createdAt: instant('created_at').notNull().defaultNow(),
+  updatedAt: instant('updated_at').notNull().defaultNow(),
+  createdBy: uuid('created_by'),
 });
 
 /** Kiosk tablets registered by an administrator. */

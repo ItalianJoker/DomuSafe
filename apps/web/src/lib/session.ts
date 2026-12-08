@@ -91,6 +91,37 @@ export interface SessionClient {
    */
   listLinkedAccounts(): Promise<LinkedAccount[]>;
   /**
+   * Starts two-step verification setup and returns the authenticator URI.
+   *
+   * Preconditions: the account is signed in and can confirm with the password.
+   * Postconditions: a pending TOTP secret exists until {@link verifyTwoFactorSetup} succeeds.
+   *
+   * @param password - Account password.
+   * @returns Authenticator URI and recovery codes, or a failure reason.
+   */
+  enableTwoFactor(
+    password: string,
+  ): Promise<
+    | { readonly status: 'ready'; readonly totpURI: string; readonly backupCodes: readonly string[] }
+    | { readonly status: 'error'; readonly reason: AuthFailure }
+  >;
+  /**
+   * Confirms two-step verification with the first code from the authenticator app.
+   *
+   * @param code - Six-digit code.
+   * @returns Signed-in success, or a failure reason.
+   */
+  verifyTwoFactorSetup(code: string): Promise<SignInResult>;
+  /**
+   * Turns off two-step verification after confirming the password.
+   *
+   * @param password - Account password.
+   * @returns Success, or a failure reason.
+   */
+  disableTwoFactor(
+    password: string,
+  ): Promise<{ readonly status: 'disabled' } | { readonly status: 'error'; readonly reason: AuthFailure }>;
+  /**
    * Ends the session.
    *
    * Postconditions: the cookie is cleared when the server accepts the request.
@@ -206,6 +237,35 @@ export function createSession(options: SessionOptions = {}): SessionClient {
       }
       const payload = (await response.json()) as LinkedAccount[];
       return Array.isArray(payload) ? payload : [];
+    },
+    async enableTwoFactor(password) {
+      const response = await post('/api/auth/two-factor/enable', { password });
+      if (!response.ok) {
+        return { status: 'error', reason: await readError(response) };
+      }
+      const payload = (await response.json()) as { totpURI?: string; backupCodes?: string[] };
+      if (typeof payload.totpURI !== 'string' || payload.totpURI.length === 0) {
+        return { status: 'error', reason: 'generic' };
+      }
+      return {
+        status: 'ready',
+        totpURI: payload.totpURI,
+        backupCodes: Array.isArray(payload.backupCodes) ? payload.backupCodes : [],
+      };
+    },
+    async verifyTwoFactorSetup(code) {
+      const response = await post('/api/auth/two-factor/verify-totp', { code });
+      if (!response.ok) {
+        return { status: 'error', reason: await readError(response) };
+      }
+      return { status: 'signed-in' };
+    },
+    async disableTwoFactor(password) {
+      const response = await post('/api/auth/two-factor/disable', { password });
+      if (!response.ok) {
+        return { status: 'error', reason: await readError(response) };
+      }
+      return { status: 'disabled' };
     },
     async signOut() {
       await post('/api/auth/sign-out', {});

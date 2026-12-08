@@ -23,5 +23,6 @@ export * from './succession.js';
 export * from './sync.js';
 export * from './currencies.js';
 export * from './problems.js';
+export * from './security.js';
 export * from './tenancy.js';
 export * from './vault.js';

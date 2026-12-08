@@ -1,6 +1,7 @@
 import {
   createFamilyRequestSchema,
   createHouseRequestSchema,
+  createOwnershipTransferRequestSchema,
   familyListSchema,
   familyParamsSchema,
   familySchema,
@@ -11,6 +12,9 @@ import {
   membershipPageSchema,
   membershipParamsSchema,
   membershipSchema,
+  ownershipTransferListSchema,
+  ownershipTransferParamsSchema,
+  ownershipTransferSchema,
   pageQuerySchema,
   updateFamilyRequestSchema,
   updateHouseRequestSchema,
@@ -318,5 +322,91 @@ export const tenancyRoutes: FastifyPluginAsyncZod<{ tenancy: TenancyService }> =
       await tenancy.removeMember(tenantOf(request), request.params.membershipId, requireIfMatch(request));
       return reply.status(204).send(null);
     },
+  );
+
+  app.get(
+    '/api/v1/families/:familyId/ownership-transfers',
+    {
+      config: { access: 'family', permission: 'family.read' },
+      schema: {
+        tags: ['tenancy'],
+        operationId: 'tenancy.listOwnershipTransfers',
+        summary: 'Ownership transfers of the family',
+        params: familyParamsSchema,
+        response: { 200: ownershipTransferListSchema, ...problemResponses(401, 403, 404) },
+      },
+    },
+    async (request) => tenancy.listOwnershipTransfers(tenantOf(request)),
+  );
+
+  app.post(
+    '/api/v1/families/:familyId/ownership-transfers',
+    {
+      config: {
+        access: 'family',
+        permission: 'ownership.transfer',
+        idempotent: true,
+        requiresReauth: true,
+      },
+      schema: {
+        tags: ['tenancy'],
+        operationId: 'tenancy.createOwnershipTransfer',
+        summary: 'Start transferring family ownership to another administrator',
+        params: familyParamsSchema,
+        headers: idempotencyHeaders,
+        body: createOwnershipTransferRequestSchema,
+        response: {
+          201: ownershipTransferSchema,
+          ...problemResponses(400, 401, 403, 404, 409, 422),
+        },
+      },
+    },
+    async (request, reply) => {
+      const created = await tenancy.createOwnershipTransfer(tenantOf(request), request.body);
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.post(
+    '/api/v1/families/:familyId/ownership-transfers/:transferId/accept',
+    {
+      config: {
+        access: 'family',
+        permission: 'family.read',
+        idempotent: true,
+        requiresReauth: true,
+      },
+      schema: {
+        tags: ['tenancy'],
+        operationId: 'tenancy.acceptOwnershipTransfer',
+        summary: 'Accept a pending ownership transfer as the destination administrator',
+        params: ownershipTransferParamsSchema,
+        headers: idempotencyHeaders,
+        response: {
+          200: ownershipTransferSchema,
+          ...problemResponses(401, 403, 404, 410, 422),
+        },
+      },
+    },
+    async (request) => tenancy.acceptOwnershipTransfer(tenantOf(request), request.params.transferId),
+  );
+
+  app.post(
+    '/api/v1/families/:familyId/ownership-transfers/:transferId/cancel',
+    {
+      config: { access: 'family', permission: 'family.read', idempotent: true },
+      schema: {
+        tags: ['tenancy'],
+        operationId: 'tenancy.cancelOwnershipTransfer',
+        summary: 'Cancel a pending ownership transfer',
+        params: ownershipTransferParamsSchema,
+        headers: idempotencyHeaders,
+        response: {
+          200: ownershipTransferSchema,
+          ...problemResponses(401, 403, 404, 410),
+        },
+      },
+    },
+    async (request) => tenancy.cancelOwnershipTransfer(tenantOf(request), request.params.transferId),
   );
 };
