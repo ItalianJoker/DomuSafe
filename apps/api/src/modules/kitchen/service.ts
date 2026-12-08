@@ -28,6 +28,10 @@ import {
 import { recordAudit, recordRevision, withContext, type Database, type Transaction } from '@domusafe/db';
 import { ProblemError, classifyDatabaseError } from '../../http/problem.js';
 import type { TenantContext } from '../../types.js';
+import {
+  listActiveDefinitions,
+  resolveCustomFieldsWrite,
+} from '../custom-fields/validate.js';
 import { importRecipeFromUrl } from './import-url.js';
 import * as repo from './repository.js';
 
@@ -135,6 +139,7 @@ function recipeView(row: repo.RecipeRow): Recipe {
     tags: row.tags,
     sourceUrl: row.sourceUrl,
     sourceName: row.sourceName,
+    customFields: row.customFields ?? {},
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -253,6 +258,7 @@ function pantryView(row: repo.PantryItemRow): PantryItem {
     storageUnitId: row.storageUnitId,
     expiryDate: row.expiryDate,
     minQuantity: optionalPantryQuantityOf(row.minQuantity),
+    customFields: row.customFields ?? {},
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -375,6 +381,14 @@ export function createKitchenService(db: Database) {
 
     createRecipe(tenant: TenantContext, body: CreateRecipeRequest): Promise<Recipe> {
       return inFamily(tenant, async (tx) => {
+        const definitions = await listActiveDefinitions(tx, tenant.familyId, 'recipes');
+        const customFields =
+          resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'recipes',
+            values: body.customFields,
+            definitions,
+          }) ?? {};
         const row = await repo.insertRecipe(tx, {
           familyId: tenant.familyId,
           title: body.title,
@@ -387,6 +401,7 @@ export function createKitchenService(db: Database) {
           tags: body.tags ?? [],
           sourceUrl: body.sourceUrl ?? null,
           sourceName: body.sourceName ?? null,
+          customFields,
           createdBy: tenant.accountId,
         });
         await trace(tx, tenant, {
@@ -412,8 +427,17 @@ export function createKitchenService(db: Database) {
         if (current === null) {
           throw new ProblemError('not_found');
         }
+        const { customFields: rawCustomFields, ...rest } = body;
+        const definitions = await listActiveDefinitions(tx, tenant.familyId, 'recipes');
+        const customFields = resolveCustomFieldsWrite({
+          tier: tenant.plan.tier,
+          module: 'recipes',
+          values: rawCustomFields,
+          definitions,
+        });
         const row = await repo.updateRecipe(tx, tenant.familyId, recipeId, expectedVersion, {
-          ...body,
+          ...rest,
+          ...(customFields === undefined ? {} : { customFields }),
           updatedBy: tenant.accountId,
         });
         if (row === null) {
@@ -509,6 +533,7 @@ export function createKitchenService(db: Database) {
           tags: [],
           sourceUrl: body.url,
           sourceName: fetched.draft.sourceName,
+          customFields: {},
           createdBy: tenant.accountId,
         });
         await trace(tx, tenant, {
@@ -1093,6 +1118,14 @@ export function createKitchenService(db: Database) {
             throw new ProblemError('not_found');
           }
         }
+        const definitions = await listActiveDefinitions(tx, tenant.familyId, 'pantry_items');
+        const customFields =
+          resolveCustomFieldsWrite({
+            tier: tenant.plan.tier,
+            module: 'pantry_items',
+            values: body.customFields,
+            definitions,
+          }) ?? {};
         const row = await repo.insertPantryItem(tx, {
           familyId: tenant.familyId,
           houseId,
@@ -1104,6 +1137,7 @@ export function createKitchenService(db: Database) {
           expiryDate: body.expiryDate ?? null,
           minQuantity:
             body.minQuantity === undefined || body.minQuantity === null ? null : String(body.minQuantity),
+          customFields,
           createdBy: tenant.accountId,
         });
         if (body.barcode !== undefined && body.barcode !== null) {
@@ -1145,6 +1179,13 @@ export function createKitchenService(db: Database) {
             throw new ProblemError('not_found');
           }
         }
+        const definitions = await listActiveDefinitions(tx, tenant.familyId, 'pantry_items');
+        const customFields = resolveCustomFieldsWrite({
+          tier: tenant.plan.tier,
+          module: 'pantry_items',
+          values: body.customFields,
+          definitions,
+        });
         const row = await repo.updatePantryItem(tx, tenant.familyId, houseId, itemId, expectedVersion, {
           ...(body.name === undefined ? {} : { name: body.name }),
           ...(body.barcode === undefined ? {} : { barcode: body.barcode }),
@@ -1155,6 +1196,7 @@ export function createKitchenService(db: Database) {
           ...(body.minQuantity === undefined
             ? {}
             : { minQuantity: body.minQuantity === null ? null : String(body.minQuantity) }),
+          ...(customFields === undefined ? {} : { customFields }),
           updatedBy: tenant.accountId,
         });
         if (row === null) {

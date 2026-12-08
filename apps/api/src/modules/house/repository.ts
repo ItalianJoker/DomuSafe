@@ -157,6 +157,7 @@ export async function insertGuide(
     readonly title: string;
     readonly body: string;
     readonly sortOrder: number;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
     readonly envelope: Envelope | null;
   },
@@ -172,6 +173,7 @@ export async function insertGuide(
       title: input.title,
       body: input.body,
       sortOrder: input.sortOrder,
+      customFields: input.customFields,
       createdBy: input.createdBy,
       updatedBy: input.createdBy,
       ...envelopeInsert(input.envelope),
@@ -362,6 +364,7 @@ export async function updateGuide(
     readonly title?: string;
     readonly body?: string;
     readonly sortOrder?: number;
+    readonly customFields?: Record<string, unknown>;
     readonly deletedAt?: Date;
     readonly updatedBy: string;
     readonly envelope?: Envelope | null;
@@ -375,6 +378,7 @@ export async function updateGuide(
       ...(patch.title === undefined ? {} : { title: patch.title }),
       ...(patch.body === undefined ? {} : { body: patch.body }),
       ...(patch.sortOrder === undefined ? {} : { sortOrder: patch.sortOrder }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       ...envelopeUpdate(patch.envelope),
@@ -445,6 +449,7 @@ export async function insertShutoff(
     readonly location: string;
     readonly instructions: string;
     readonly visibleToGuests: boolean;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<ShutoffRow> {
@@ -546,6 +551,7 @@ export async function updateShutoff(
     readonly location?: string;
     readonly instructions?: string;
     readonly visibleToGuests?: boolean;
+    readonly customFields?: Record<string, unknown>;
     readonly deletedAt?: Date;
     readonly updatedBy: string;
   },
@@ -557,6 +563,7 @@ export async function updateShutoff(
       ...(patch.location === undefined ? {} : { location: patch.location }),
       ...(patch.instructions === undefined ? {} : { instructions: patch.instructions }),
       ...(patch.visibleToGuests === undefined ? {} : { visibleToGuests: patch.visibleToGuests }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       version: sql`${houseShutoffs.version} + 1`,
@@ -802,6 +809,7 @@ export async function insertContact(
     readonly notes: string | null;
     readonly rating: number | null;
     readonly visibleToGuests: boolean;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<ContactRow> {
@@ -908,6 +916,7 @@ export async function updateContact(
     readonly notes?: string | null;
     readonly rating?: number | null;
     readonly visibleToGuests?: boolean;
+    readonly customFields?: Record<string, unknown>;
     readonly deletedAt?: Date;
     readonly updatedBy: string;
   },
@@ -929,6 +938,7 @@ export async function updateContact(
       ...(patch.notes === undefined ? {} : { notes: patch.notes }),
       ...(patch.rating === undefined ? {} : { rating: patch.rating }),
       ...(patch.visibleToGuests === undefined ? {} : { visibleToGuests: patch.visibleToGuests }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       version: sql`${contacts.version} + 1`,
@@ -976,6 +986,7 @@ export async function insertUtility(
     readonly autopay: boolean;
     readonly notes: string | null;
     readonly templateId: string | null;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
     readonly envelope: Envelope | null;
   },
@@ -1000,6 +1011,7 @@ export async function insertUtility(
       autopay: input.autopay,
       notes: input.notes,
       templateId: input.templateId,
+      customFields: input.customFields,
       createdBy: input.createdBy,
       updatedBy: input.createdBy,
       ...envelopeInsert(input.envelope),
@@ -1109,6 +1121,7 @@ export async function updateUtility(
     readonly autopay?: boolean;
     readonly notes?: string | null;
     readonly templateId?: string | null;
+    readonly customFields?: Record<string, unknown>;
     readonly deletedAt?: Date;
     readonly updatedBy: string;
     readonly envelope?: Envelope | null;
@@ -1131,6 +1144,7 @@ export async function updateUtility(
       ...(patch.autopay === undefined ? {} : { autopay: patch.autopay }),
       ...(patch.notes === undefined ? {} : { notes: patch.notes }),
       ...(patch.templateId === undefined ? {} : { templateId: patch.templateId }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       ...envelopeUpdate(patch.envelope),
@@ -1176,6 +1190,7 @@ export async function insertMaintenance(
     readonly estimatedCostMinor: number | null;
     readonly currency: string | null;
     readonly active: boolean;
+    readonly customFields: Record<string, unknown>;
     readonly createdBy: string;
   },
 ): Promise<MaintenanceRow> {
@@ -1289,6 +1304,7 @@ export async function updateMaintenance(
     readonly estimatedCostMinor?: number | null;
     readonly currency?: string | null;
     readonly active?: boolean;
+    readonly customFields?: Record<string, unknown>;
     readonly deletedAt?: Date;
     readonly updatedBy: string;
   },
@@ -1307,6 +1323,7 @@ export async function updateMaintenance(
       ...(patch.estimatedCostMinor === undefined ? {} : { estimatedCostMinor: patch.estimatedCostMinor }),
       ...(patch.currency === undefined ? {} : { currency: patch.currency }),
       ...(patch.active === undefined ? {} : { active: patch.active }),
+      ...(patch.customFields === undefined ? {} : { customFields: patch.customFields }),
       ...(patch.deletedAt === undefined ? {} : { deletedAt: patch.deletedAt }),
       updatedBy: patch.updatedBy,
       version: sql`${maintenanceTasks.version} + 1`,
